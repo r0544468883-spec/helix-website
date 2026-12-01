@@ -22,6 +22,7 @@ import AutomationConstellation from '../../components/AutomationConstellation';
 import AutomationCarousel from './AutomationCarousel';
 import AILeadForm from './AILeadForm';
 import SavingsCalculator from './SavingsCalculator';
+import ClientsGrid from '../../components/ClientsGrid';
 
 const wa = `https://wa.me/${SITE.whatsappNumber}?text=${encodeURIComponent('שלום, ראיתי את helix.co.il ורציתי לשמוע על חבילת אוטומציות וסוכני AI')}`;
 
@@ -63,6 +64,9 @@ export default function AutomationPageClient() {
           </div>
         </div>
       </section>
+
+      {/* ──── CLIENTS TRUST STRIP ──── */}
+      <ClientsGrid />
 
       {/* ──── 3. NARRATIVE #1 + BURNING MONEY ──── */}
       <section className="sp-narrative">

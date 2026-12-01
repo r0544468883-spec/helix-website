@@ -10,6 +10,7 @@ import FinalCTA from '../components/service/FinalCTA';
 import ScrollReveal from '../components/ScrollReveal';
 import ScrollTextHighlight from '../components/ScrollTextHighlight';
 import FAQItem from '../components/FAQItem';
+import ClientsGrid from '../components/ClientsGrid';
 import PartnerApplyForm from './PartnerApplyForm';
 
 const wa = `https://wa.me/${SITE.whatsappNumber}?text=${encodeURIComponent(
@@ -106,6 +107,9 @@ export default function PartnersPageClient() {
         ctaHref={wa}
         ctaText="בואו נדבר"
       />
+
+      {/* ──── 1b. SOCIAL PROOF, רצועת לקוחות ──── */}
+      <ClientsGrid />
 
       {/* ──── 2. STATS GRID ──── */}
       <section className="sp2-section" style={{ paddingTop: '24px' }}>

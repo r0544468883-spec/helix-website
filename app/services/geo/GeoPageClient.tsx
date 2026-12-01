@@ -8,6 +8,7 @@ import FeaturesSection from '../../components/service/FeaturesSection';
 import ForWhoSection from '../../components/service/ForWhoSection';
 import TrustBar from '../../components/service/TrustBar';
 import FinalCTA from '../../components/service/FinalCTA';
+import ClientsGrid from '../../components/ClientsGrid';
 import LeadForm from '../../components/sections/LeadForm';
 import { PackageCard, corePackages } from '../../components/sections/Services';
 import ScrollReveal from '../../components/ScrollReveal';
@@ -43,6 +44,9 @@ export default function GeoPageClient() {
       >
         <SearchLottie />
       </ServiceHero>
+
+      {/* ──── CLIENTS TRUST STRIP ──── */}
+      <ClientsGrid />
 
       {/* ──── NARRATIVE #1 ──── */}
       <section className="sp-narrative">
@@ -195,6 +199,9 @@ export default function GeoPageClient() {
           { title: 'בדיקת פתיחה מלאה', text: 'נקודת הבסיס שממנה מודדים, איפה אתה עומד היום ב-ChatGPT, Gemini ו-Claude.' },
           { title: 'כתבות מותאמות-AI', text: 'תוכן חדש בכל חודש, במבנה שהבינה המלאכותית בוחרת לצטט.' },
           { title: 'שיפוץ התוכן הקיים', text: 'מסדרים מחדש את העמודים שכבר יש לך כך שה-AI יבין ויצטט.' },
+          { title: 'יחסי ציבור ואזכורים', text: 'אסטרטגיה והפקת אזכורים מערכתיים (גלובס, TheMarker ועוד), המקורות שה-AI הכי סומך עליהם.' },
+          { title: 'חיזוק נוכחות ב-LinkedIn', text: 'הופכים את הפרופיל והתוכן ב-LinkedIn למשהו שה-AI יודע לקרוא, לקשר ולצטט, לא רק לייקים.' },
+          { title: 'דירוגים, מדריכים ומקורות', text: 'בניית נוכחות בדירוגים, מדריכים ובמקורות הפתוחים (כולל דפי זהב ו-Reddit) שה-AI מצטט.' },
           { title: 'כל הסימון הטכני', text: 'Schema, קובץ הכוונה ל-AI ועוד, נעשה מאחורי הקלעים, בלי שתתעסק.' },
           { title: 'דוח חודשי מול המתחרים', text: 'כמה פעמים הוזכרת מול המתחרים, שחור על גבי לבן.' },
           { title: 'פגישת מעקב וכיוונון', text: 'פעם בחודש נשב, נראה את המספרים, ונחליט מה הלאה.' },

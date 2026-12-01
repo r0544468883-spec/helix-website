@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { EmojiIcon } from '@/lib/emoji-icon';
 import ScrollReveal from '../../components/ScrollReveal';
+import ClientsGrid from '../../components/ClientsGrid';
 import JsonLd from '@/app/components/JsonLd';
 import { SITE } from '@/lib/site';
 import { breadcrumbSchema } from '@/lib/schema';
@@ -110,6 +111,9 @@ export default function EcommerceSolutionPage() {
           </ScrollReveal>
         </div>
       </section>
+
+      {/* SOCIAL PROOF, רצועת לקוחות */}
+      <ClientsGrid />
 
       {/* TOOLS */}
       <section className="sw-section">

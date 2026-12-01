@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { STARTUPS_DATA } from './startups-data';
 import ScrollReveal from '../components/ScrollReveal';
+import ClientsGrid from '../components/ClientsGrid';
 import StartupDiscountBanner from './StartupDiscountBanner';
 
 export const metadata: Metadata = {
@@ -29,6 +30,8 @@ export default function StartupsHubPage() {
       </section>
 
       <StartupDiscountBanner />
+
+      <ClientsGrid />
 
       <section className="products-hub">
         <div className="container">

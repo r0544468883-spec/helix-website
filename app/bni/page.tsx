@@ -4,6 +4,7 @@
 // Route: /bni  (slug can be swapped for a secret token later)
 import type { Metadata } from "next";
 import BniOffer from "./BniOffer";
+import ClientsGrid from "../components/ClientsGrid";
 
 export const metadata: Metadata = {
   title: "לחברי BNI — הצעה סגורה, מבית הליקס",
@@ -19,5 +20,10 @@ export const metadata: Metadata = {
 };
 
 export default function BniPage() {
-  return <BniOffer />;
+  return (
+    <>
+      <BniOffer />
+      <ClientsGrid />
+    </>
+  );
 }

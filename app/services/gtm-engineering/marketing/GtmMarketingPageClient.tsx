@@ -23,6 +23,7 @@ import GtmRelatedService from '../../../components/GtmRelatedService';
 import GtmUntangle from '../../../components/GtmUntangle';
 import GtmCaseTeaser from '../../../components/GtmCaseTeaser';
 import GtmGuides from '../../../components/GtmGuides';
+import ClientsGrid from '../../../components/ClientsGrid';
 import { getCaseStudy } from '../case-studies-data';
 
 const DigitalMarketingLottie = dynamic(() => import('../../../components/DigitalMarketingLottie'), { ssr: false });
@@ -81,6 +82,9 @@ export default function GtmMarketingPageClient() {
       >
         <DigitalMarketingLottie />
       </ServiceHero>
+
+      {/* ──── CLIENTS TRUST STRIP ──── */}
+      <ClientsGrid />
 
       {/* ──── LOGO STRIP ──── */}
       <GtmLogoStrip variant="marketing" />

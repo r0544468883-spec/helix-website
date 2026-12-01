@@ -4,6 +4,7 @@
 // noindex/nofollow below. Route: /secret-offer
 import type { Metadata } from "next";
 import SecretOffer from "./SecretOffer";
+import ClientsGrid from "../components/ClientsGrid";
 
 export const metadata: Metadata = {
   title: "SECRET OFFER — החברים של הליקס",
@@ -19,5 +20,10 @@ export const metadata: Metadata = {
 };
 
 export default function SecretOfferPage() {
-  return <SecretOffer />;
+  return (
+    <>
+      <SecretOffer />
+      <ClientsGrid />
+    </>
+  );
 }

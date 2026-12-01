@@ -9,6 +9,7 @@ import ForWhoSection from '../../components/service/ForWhoSection';
 import AddonsSection from '../../components/service/AddonsSection';
 import TrustBar from '../../components/service/TrustBar';
 import FinalCTA from '../../components/service/FinalCTA';
+import ClientsGrid from '../../components/ClientsGrid';
 import LeadForm from '../../components/sections/LeadForm';
 import { PackageCard, corePackages } from '../../components/sections/Services';
 import ScrollReveal from '../../components/ScrollReveal';
@@ -40,6 +41,9 @@ export default function EcommercePageClient() {
       >
         <WebsitesHeroLottie />
       </ServiceHero>
+
+      {/* ──── CLIENTS TRUST STRIP ──── */}
+      <ClientsGrid />
 
       {/* ──── NARRATIVE #1 ──── */}
       <section className="sp-narrative">

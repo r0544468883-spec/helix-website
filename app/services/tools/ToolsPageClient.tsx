@@ -12,6 +12,7 @@ import FeaturesSection from '../../components/service/FeaturesSection';
 import ForWhoSection from '../../components/service/ForWhoSection';
 import TrustBar from '../../components/service/TrustBar';
 import FinalCTA from '../../components/service/FinalCTA';
+import ClientsGrid from '../../components/ClientsGrid';
 import LeadForm from '../../components/sections/LeadForm';
 import { PackageCard, extraPackages } from '../../components/sections/Services';
 import ScrollReveal from '../../components/ScrollReveal';
@@ -40,6 +41,9 @@ export default function ToolsPageClient() {
       >
         <RocketLottie />
       </ServiceHero>
+
+      {/* ──── CLIENTS TRUST STRIP ──── */}
+      <ClientsGrid />
 
       {/* ──── 2. NARRATIVE #1 ──── */}
       <section className="sp-narrative">

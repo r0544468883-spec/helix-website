@@ -1,6 +1,7 @@
 // DEMO landing page for the "first month free" offer (spec: PRODUCTS/FIRST-MONTH-FREE-FUNNEL-SPEC.md §2.1).
 // Example built on HELIX Marketing OPS. Route: /first-month-free
 import type { Metadata } from "next";
+import ClientsGrid from "../components/ClientsGrid";
 
 export const metadata: Metadata = {
   title: "חודש ראשון חינם — HELIX Marketing OPS",
@@ -38,6 +39,9 @@ export default function FirstMonthFreePage() {
           <span>בלי חוזה</span>
         </div>
       </section>
+
+      {/* ---------- SOCIAL PROOF: CLIENT LOGOS ---------- */}
+      <ClientsGrid />
 
       {/* ---------- 3 STEPS ---------- */}
       <section className="fmf-steps">

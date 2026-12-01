@@ -20,6 +20,7 @@ import FAQItem from '../../components/FAQItem';
 import SectionHeader from '../../components/SectionHeader';
 import GrowthTimeline from './GrowthTimeline';
 import GrowthConstellation from '../../components/GrowthConstellation';
+import ClientsGrid from '../../components/ClientsGrid';
 
 const wa = `https://wa.me/${SITE.whatsappNumber}?text=${encodeURIComponent('שלום, ראיתי את helix.co.il ורציתי לשמוע על Growth Hacking')}`;
 
@@ -38,6 +39,9 @@ export default function GrowthPageClient() {
       >
         <GrowthHeroLottie />
       </ServiceHero>
+
+      {/* ──── CLIENTS TRUST STRIP ──── */}
+      <ClientsGrid />
 
       {/* ──── 2. NARRATIVE #1 + BURNING MONEY ──── */}
       <section className="sp-narrative">

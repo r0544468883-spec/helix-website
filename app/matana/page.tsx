@@ -9,6 +9,7 @@ import ScrollReveal from '../components/ScrollReveal';
 import MatanaForm from './MatanaForm';
 import SecretReveal from './SecretReveal';
 import StickyCta from './StickyCta';
+import ClientsGrid from '../components/ClientsGrid';
 
 export const metadata: Metadata = {
   title: 'מתנת חג מ-HELIX · 3 כתבות תומכות GEO/AEO על העסק שלכם, בחינם',
@@ -328,6 +329,9 @@ export default function MatanaPage() {
           </div>
         </div>
       </section>
+
+      {/* הוכחה חברתית, לוגואי לקוחות */}
+      <ClientsGrid />
 
       {/* וידאו (נחשף כשמוגדר heroVideo) */}
       {heroVideo && (

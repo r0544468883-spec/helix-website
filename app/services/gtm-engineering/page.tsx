@@ -13,6 +13,7 @@ import SectionHeader from '../../components/SectionHeader';
 import FAQItem from '../../components/FAQItem';
 import GtmUntangle from '../../components/GtmUntangle';
 import GtmGuides from '../../components/GtmGuides';
+import ClientsGrid from '../../components/ClientsGrid';
 
 const ACCENT = '#10B981'; // הירוק של HELIX. GTM Engineering הוא שירות, לא מוצר, ולכן באקצנט המותג.
 
@@ -152,6 +153,9 @@ export default function GtmEngineeringHubPage() {
           </ScrollReveal>
         </div>
       </section>
+
+      {/* CLIENTS TRUST STRIP */}
+      <ClientsGrid />
 
       {/* TWO TRACKS */}
       <section className="sw-section">

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { SITE } from '@/lib/site';
 import { breadcrumbSchema } from '@/lib/schema';
 import JsonLd from '../components/JsonLd';
+import ClientsGrid from '../components/ClientsGrid';
 import WorkshopRegistrationForm from '../components/WorkshopRegistrationForm';
 
 export const metadata: Metadata = {
@@ -130,6 +131,8 @@ export default function FirstUsersPage() {
           </a>
         </div>
       </section>
+
+      <ClientsGrid />
 
       <section className="vc-learnings">
         <div className="container">

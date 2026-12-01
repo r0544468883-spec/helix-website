@@ -11,13 +11,14 @@ import ScrollReveal from '../components/ScrollReveal';
 import AnimatedCounter from '../components/service/AnimatedCounter';
 import GeoPilotForm from './GeoPilotForm';
 import GeoStickyCta from './GeoStickyCta';
+import ClientsGrid from '../components/ClientsGrid';
 
 const PILOT_PRICE = '₪2,500';
 
 export const metadata: Metadata = {
   title: 'GEO למותגים · שהמותג שלכם יעלה בשיחה עם ה-AI | HELIX',
   description:
-    'הלקוחות כבר לא מחפשים בגוגל, הם מתייעצים עם ChatGPT. ליווי GEO/AEO למותגים: אבחון נראות, כתבות שה-AI מצטט, שכתוב תוכן, קישור חיצוני וכתבות לינקדאין. כשלקוח מתייעץ על הבעיה שאתם פותרים, שהמותג שלכם יעלה בשיחה.',
+    'הלקוחות כבר לא מחפשים בגוגל, הם מתייעצים עם ChatGPT. ליווי GEO/AEO למותגים: אבחון נראות, כתבות שה-AI מצטט, שכתוב תוכן, יחסי ציבור ואזכורים בעיתונות, דירוגים וכתבות לינקדאין. כשלקוח מתייעץ על הבעיה שאתם פותרים, שהמותג שלכם יעלה בשיחה.',
   alternates: { canonical: '/geo-pilot' },
   robots: { index: true, follow: true },
   openGraph: {
@@ -131,7 +132,8 @@ const phases = [
     items: [
       '5 כתבות GEO בכל חודש, בנויות כך שמנועי ה-AI אוהבים לשלוף ולצטט',
       'שכתוב תוכן קיים כך שה-AI יוכל לקרוא אותו, להבין ולצטט',
-      'קישור לאתרים חיצוניים: אזכורי צד-שלישי שנותנים ל-AI מקורות שמסכימים זה עם זה',
+      'יחסי ציבור ואזכורים מערכתיים (גלובס, TheMarker) ואזכורי צד-שלישי שה-AI סומך עליהם',
+      'דירוגים, מדריכים ומקורות פתוחים (דפי זהב, Reddit) שמחזקים את ההמלצה',
       'כתבות לינקדאין לחיזוק המותג ונוכחות ההנהלה',
     ],
   },
@@ -148,7 +150,7 @@ const steps = [
     n: '2',
     Icon: FileText,
     title: 'בונים את הנכסים',
-    body: 'כתבות שה-AI מצטט, מילון מושגים, שכתוב התוכן הקיים, קישור לאתרים חיצוניים וכתבות לינקדאין. הכל במבנה שמנועי ה-AI יודעים לשלוף.',
+    body: 'כתבות שה-AI מצטט, מילון מושגים, שכתוב התוכן הקיים, יחסי ציבור ואזכורים בעיתונות, דירוגים וכתבות לינקדאין. הכל במבנה שמנועי ה-AI יודעים לשלוף.',
   },
   {
     n: '3',
@@ -303,6 +305,9 @@ export default function GeoPilotPage() {
           </p>
         </div>
       </section>
+
+      {/* הוכחה חברתית, לוגואי לקוחות */}
+      <ClientsGrid />
 
       {/* למה עכשיו */}
       <ScrollReveal direction="up">

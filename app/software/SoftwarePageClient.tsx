@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { SITE } from '@/lib/site';
 import ScrollReveal from '../components/ScrollReveal';
 import PricingCarousel from '../components/PricingCarousel';
+import ClientsGrid from '../components/ClientsGrid';
 import { integrationsFor } from '../products/integrations-data';
 import { EmojiIcon } from '@/lib/emoji-icon';
 import dynamic from 'next/dynamic';
@@ -158,6 +159,9 @@ export default function SoftwarePageClient() {
           </div>
         </div>
       </section>
+
+      {/* ──── CLIENTS TRUST STRIP ──── */}
+      <ClientsGrid />
 
       {/* ──── JUMP NAV ──── */}
       <nav className="sw-jumpnav" aria-label="ניווט בין התוכנות">

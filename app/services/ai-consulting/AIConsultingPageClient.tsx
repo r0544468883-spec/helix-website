@@ -20,6 +20,7 @@ import AIConsultingReviews from './AIConsultingReviews';
 import AIConsultingTimeline from './AIConsultingTimeline';
 import AIConsultingConstellation from '../../components/AIConsultingConstellation';
 import { PackageCard, corePackages } from '../../components/sections/Services';
+import ClientsGrid from '../../components/ClientsGrid';
 
 const wa = `https://wa.me/${SITE.whatsappNumber}?text=${encodeURIComponent('שלום, ראיתי את helix.co.il ורציתי לשמוע על ליווי והטמעת AI בעסק/בארגון')}`;
 
@@ -61,6 +62,9 @@ export default function AIConsultingPageClient() {
           </div>
         </div>
       </section>
+
+      {/* ──── CLIENTS TRUST STRIP ──── */}
+      <ClientsGrid />
 
       {/* ──── 3. NARRATIVE #1 + BURNING MONEY ──── */}
       <section className="sp-narrative">

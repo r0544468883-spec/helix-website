@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { SITE } from '@/lib/site';
 import { breadcrumbSchema } from '@/lib/schema';
 import JsonLd from '../components/JsonLd';
+import ClientsGrid from '../components/ClientsGrid';
 import RegistrationForm from './RegistrationForm';
 
 export const metadata: Metadata = {
@@ -106,6 +107,8 @@ export default function VibeCodePage() {
           </a>
         </div>
       </section>
+
+      <ClientsGrid />
 
       <section className="vc-learnings">
         <div className="container">

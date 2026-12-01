@@ -4,6 +4,7 @@
 // Route: /friends  (slug can be swapped for a secret token later)
 import type { Metadata } from "next";
 import FriendsOffer from "./FriendsOffer";
+import ClientsGrid from "../components/ClientsGrid";
 
 export const metadata: Metadata = {
   title: "לסוכני ביטוח — הצעה סגורה",
@@ -19,5 +20,10 @@ export const metadata: Metadata = {
 };
 
 export default function FriendsPage() {
-  return <FriendsOffer />;
+  return (
+    <>
+      <FriendsOffer />
+      <ClientsGrid />
+    </>
+  );
 }

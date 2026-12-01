@@ -21,6 +21,7 @@ import MarketingReviews from './MarketingReviews';
 import FAQItem from '../../components/FAQItem';
 import SectionHeader from '../../components/SectionHeader';
 import MarketingTimeline from './MarketingTimeline';
+import ClientsGrid from '../../components/ClientsGrid';
 
 const wa = `https://wa.me/${SITE.whatsappNumber}?text=${encodeURIComponent('שלום, ראיתי את helix.co.il ורציתי לשמוע על חבילת השיווק')}`;
 
@@ -40,6 +41,9 @@ export default function MarketingPageClient() {
       >
         <DigitalMarketingLottie />
       </ServiceHero>
+
+      {/* ──── CLIENTS TRUST STRIP ──── */}
+      <ClientsGrid />
 
       {/* ──── NARRATIVE: למה הגעת לכאן ──── */}
       <section className="sp-narrative">

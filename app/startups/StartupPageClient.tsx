@@ -18,6 +18,7 @@ import ProductReviews from '../products/ProductReviews';
 import ProductTimeline from '../products/ProductTimeline';
 import ProductConstellation from '../products/ProductConstellation';
 import ProductMetricProof from '../products/ProductMetricProof';
+import ClientsGrid from '../components/ClientsGrid';
 import StartupDiscountBanner from './StartupDiscountBanner';
 import dynamic from 'next/dynamic';
 
@@ -86,6 +87,9 @@ export default function StartupPageClient({ startup }: { startup: Startup }) {
 
       {/* ──── 3. DISCOUNT / FREE BANNER ──── */}
       <StartupDiscountBanner />
+
+      {/* ──── 3a. CLIENTS TRUST STRIP ──── */}
+      <ClientsGrid />
 
       {/* ──── 3b. STAGE LOGIN (STAGE page only) ──── */}
       {startup.isStage && (

@@ -4,6 +4,7 @@ import { Shield, Building2, MapPin, Bot, Database, Sparkles } from 'lucide-react
 import ScrollReveal from '../components/ScrollReveal';
 import Button from '../components/Button';
 import FAQItem from '../components/FAQItem';
+import ClientsGrid from '../components/ClientsGrid';
 import GeoChecker from './GeoChecker';
 import GeoSteps from './GeoSteps';
 import GeoHeroTyping from './GeoHeroTyping';
@@ -75,92 +76,13 @@ export default function AiCheckerClient() {
           <p className="geo-hero-sub">
             בדקו בחינם אם ChatGPT, Gemini ו-Claude מכירים וממליצים עליכם, או על המתחרה.
           </p>
-
-          {/* 3 dashboards under the hero (scaup-style) */}
-          <div className="geo-dashboards">
-            {/* Dashboard 1, where AI mentions you */}
-            <div className="geo-db-panel geo-db-3d">
-              <div className="geo-db-titlebar">
-                <Dot3 />
-                <span className="geo-db-name">ai-visibility</span>
-                <span className="geo-db-badge">30 ימים אחרונים</span>
-              </div>
-              <div className="geo-db-split">
-                <div>
-                  <h3 className="geo-db-h">איפה ה-AI מזכיר אותך</h3>
-                  <div className="geo-db-metrics">
-                    <div className="geo-db-metric"><div className="v accent">29</div><span className="l">אזכורים ב-AI</span><span className="up">▲ 12</span></div>
-                    <div className="geo-db-metric"><div className="v">11.9K</div><span className="l">טווח הגעה משוער</span><span className="up">▲ 4.3K</span></div>
-                  </div>
-                  <div className="geo-db-sub">לפי פלטפורמה</div>
-                  <div className="geo-db-list">
-                    <div className="geo-db-list-row"><span className="plat">◆</span> ChatGPT <span className="rank">3.2K</span></div>
-                    <div className="geo-db-list-row"><span className="plat">◆</span> Google AI Overviews <span className="rank">8.7K</span></div>
-                  </div>
-                </div>
-                <div>
-                  <div className="geo-db-sub">שאלות שמזכירות את העסק שלך</div>
-                  <div className="geo-db-list">
-                    <div className="geo-db-list-row">מרפאת שיניים מומלצת בתל אביב <span className="tag">מצוטט</span></div>
-                    <div className="geo-db-list-row">עורך דין משפחה באזור המרכז <span className="tag">מצוטט</span></div>
-                    <div className="geo-db-list-row">אינסטלטור זמין עכשיו</div>
-                    <div className="geo-db-list-row">מספרה מומלצת בסביבה <span className="tag">מצוטט</span></div>
-                    <div className="geo-db-list-row">רואה חשבון לעסק קטן</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Row of 2 */}
-            <div className="geo-db-row2">
-              {/* Dashboard 2, search visibility */}
-              <div className="geo-db-panel geo-db-3d">
-                <div className="geo-db-titlebar">
-                  <Dot3 />
-                  <span className="geo-db-name">visibility</span>
-                  <span className="geo-db-badge">השבוע</span>
-                </div>
-                <h3 className="geo-db-h">הנראות שלך בחיפוש</h3>
-                <div className="geo-db-metrics">
-                  <div className="geo-db-metric"><div className="v">2.4K</div><span className="l">מופיע בחיפוש</span><span className="up">▲ 340</span></div>
-                  <div className="geo-db-metric"><div className="v">180</div><span className="l">קליקים</span><span className="up">▲ 28</span></div>
-                  <div className="geo-db-metric"><div className="v accent">3</div><span className="l">שיפורים</span></div>
-                </div>
-                <div className="geo-db-sub">חיפושים שמובילים אליך</div>
-                <div className="geo-db-list">
-                  <div className="geo-db-list-row">מרפאת שיניים בקרבתי <span className="rank">#4</span></div>
-                  <div className="geo-db-list-row">עורך דין משפחה מרכז <span className="rank">#7</span></div>
-                  <div className="geo-db-list-row">אינסטלטור חירום <span className="rank">#12</span></div>
-                  <div className="geo-db-list-row">מספרה באזור <span className="rank">#18</span></div>
-                </div>
-                <div className="geo-db-win">ניצחון השבוע: מילת מפתח ראשונה בעמוד 1</div>
-              </div>
-
-              {/* Dashboard 3, market & competitors */}
-              <div className="geo-db-panel geo-db-3d">
-                <div className="geo-db-titlebar">
-                  <Dot3 />
-                  <span className="geo-db-name">market</span>
-                </div>
-                <h3 className="geo-db-h">ניתוח שוק ומתחרים</h3>
-                <div className="geo-db-callout">
-                  <div className="v">12.4K</div>
-                  <div className="l">חיפושים/חודש, 47 מונחים שהמתחרים מדורגים עליהם ואתה לא.</div>
-                </div>
-                <div className="geo-db-sub">המתחרים הבולטים בתחום שלך</div>
-                <div className="geo-db-list">
-                  <div className="geo-db-list-row">dental-tlv.co.il <span className="tag">חופף ב-14</span></div>
-                  <div className="geo-db-list-row">law-center.co.il <span className="tag">חופף ב-11</span></div>
-                  <div className="geo-db-list-row">fix-now.co.il <span className="tag">חופף ב-9</span></div>
-                  <div className="geo-db-list-row">hair-studio.co.il <span className="tag">חופף ב-7</span></div>
-                </div>
-              </div>
-            </div>
-          </div>
         </div>
       </section>
 
       <GeoChecker />
+
+      {/* SOCIAL PROOF, רצועת לקוחות */}
+      <ClientsGrid />
 
       {/* GEO LADDER EXPLAINER */}
       <section className="sp2-section">

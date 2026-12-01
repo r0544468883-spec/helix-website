@@ -5,6 +5,7 @@ import ScrollReveal from '../components/ScrollReveal';
 import FAQItem from '../components/FAQItem';
 import VideoPhone from './VideoPhone';
 import UniqueOfferLeadForm from './UniqueOfferLeadForm';
+import ClientsGrid from '../components/ClientsGrid';
 
 const PHONE_DISPLAY = '054-446-8883';
 const PHONE_TEL = 'tel:+972544468883';
@@ -15,15 +16,6 @@ const EVENT_TIME = '17:00';
 const WA_MISS = `https://wa.me/972544468883?text=${encodeURIComponent(
   'היי, לא אוכל להגיע לאירוע, אשמח לקבל את עיקרי ההרצאה',
 )}`;
-
-// לוגואים של עסקים שעבדנו איתם (הוכחה חברתית)
-const CLIENT_LOGOS = [
-  { src: '/clients/cob.png', alt: 'Career on Board' },
-  { src: '/clients/datavision.jpg', alt: 'DATAVISION' },
-  { src: '/clients/hakol-barosh.webp', alt: 'הכל בראש' },
-  { src: '/clients/shoval.jpg', alt: 'שובל התנועה' },
-  { src: '/clients/hatuka.webp', alt: 'חתוקה מנעולים' },
-];
 
 // מה יהיה בערב, עם דגש על תוצאות ולא על פורמט
 const AGENDA = [
@@ -106,21 +98,8 @@ export default function UniqueOfferClient() {
         </div>
       </section>
 
-      {/* CLIENT LOGOS, moving marquee */}
-      <section className="uo-logos-band">
-        <div className="container">
-          <p className="uo-logos-title">עסקים שכבר עובדים איתנו</p>
-        </div>
-        <div className="uo-logos-marquee">
-          <div className="uo-logos-track">
-            {[...CLIENT_LOGOS, ...CLIENT_LOGOS].map((l, i) => (
-              <div key={`${l.alt}-${i}`} className="uo-logo-chip" aria-hidden={i >= CLIENT_LOGOS.length || undefined}>
-                <img src={l.src} alt={l.alt} loading="lazy" />
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      {/* CLIENT LOGOS, moving marquee — shared component (now on all pages) */}
+      <ClientsGrid />
 
       {/* WHY COME */}
       <section className="sp2-section sp2-section-alt">

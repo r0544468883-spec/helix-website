@@ -8,6 +8,7 @@ import PackagesCarousel from './components/sections/PackagesCarousel';
 import ReviewsCarousel from './components/sections/ReviewsCarousel';
 import FAQ from './components/sections/FAQ';
 import LeadForm from './components/sections/LeadForm';
+import ClientsGrid from './components/ClientsGrid';
 import ScrollReveal from './components/ScrollReveal';
 
 // Homepage, rebuilt as a focused, high-converting landing page following the
@@ -21,6 +22,9 @@ export default function HomePage() {
 
       {/* Thin trust strip right under the hero */}
       <StatsBar />
+
+      {/* Client logos — social proof, real brands we work with */}
+      <ClientsGrid />
 
       {/* 2. Pain — the burning money (emotional hook + video), then the stories */}
       <ScrollReveal direction="up">

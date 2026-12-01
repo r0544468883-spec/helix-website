@@ -38,6 +38,7 @@ import ProductAutonomyModes from './ProductAutonomyModes';
 import ProductSuiteFamily from './ProductSuiteFamily';
 import ProductSynergy from './ProductSynergy';
 import PricingCarousel from '../components/PricingCarousel';
+import ClientsGrid from '../components/ClientsGrid';
 import WhatsAppCostNote from '../components/WhatsAppCostNote';
 import { EmojiIcon } from '@/lib/emoji-icon';
 import dynamic from 'next/dynamic';
@@ -95,6 +96,9 @@ export default function ProductPageClient({ product }: { product: Product }) {
         offer={product.heroOffer}
         badge={product.heroBadge}
       />
+
+      {/* ──── 1a.4 CLIENTS TRUST STRIP ──── */}
+      <ClientsGrid />
 
       {/* ──── 1a.5 CHIEF interface mockup (rendered, no image files) ──── */}
       {product.slug === 'chief' && (

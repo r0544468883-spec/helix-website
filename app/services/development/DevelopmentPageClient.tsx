@@ -20,6 +20,7 @@ import DevelopmentReviews from './DevelopmentReviews';
 import FAQItem from '../../components/FAQItem';
 import SectionHeader from '../../components/SectionHeader';
 import DevelopmentTimeline from './DevelopmentTimeline';
+import ClientsGrid from '../../components/ClientsGrid';
 
 const wa = `https://wa.me/${SITE.whatsappNumber}?text=${encodeURIComponent('שלום, ראיתי את helix.co.il ורציתי לשמוע על פיתוח תוכנה בהתאמה')}`;
 
@@ -38,6 +39,9 @@ export default function DevelopmentPageClient() {
       >
         <DevTerminalLottie />
       </ServiceHero>
+
+      {/* ──── CLIENTS TRUST STRIP ──── */}
+      <ClientsGrid />
 
       {/* ──── NARRATIVE #1 + BURNING MONEY ──── */}
       <section className="sp-narrative">
