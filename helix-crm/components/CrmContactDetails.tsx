@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react';
 import type { Dict } from '@/lib/i18n/he';
-import { crmUpdateContactDetails } from '@/app/crm-actions';
+import { crmUpdateContactDetails, crmCreateCompany } from '@/app/crm-actions';
 import { withTimeout, failureText } from '@/lib/use-status-change';
 import {
   validateContactDetails, problemText, safeHttpUrl, type ContactDetailsInput, type ContactField,
@@ -92,6 +92,30 @@ export default function CrmContactDetails({
   const inFlight = useRef(false);
   const fieldRefs = useRef<Partial<Record<ContactField, HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null>>>({});
   const [focusField, setFocusField] = useState<ContactField | null>(null);
+  // Inline "create a company" from the picker — before this a contact could only
+  // be linked to a company that already existed (and none could be created).
+  const he = locale !== 'en';
+  const [extraCompanies, setExtraCompanies] = useState<{ id: string; name: string }[]>([]);
+  const [showNewCo, setShowNewCo] = useState(false);
+  const [newCo, setNewCo] = useState('');
+  const [coErr, setCoErr] = useState('');
+  const [coPending, startCo] = useTransition();
+  const allCompanies = [...companies, ...extraCompanies];
+  function createCompany() {
+    const name = newCo.trim();
+    if (!name || !draft) return;
+    setCoErr('');
+    startCo(async () => {
+      const res = await crmCreateCompany({ locale, name });
+      if ('ok' in res && res.ok) {
+        setExtraCompanies((p) => (p.some((x) => x.id === res.id) ? p : [...p, { id: res.id, name: res.name }]));
+        setDraft({ ...draft, company_id: res.id });
+        setNewCo(''); setShowNewCo(false);
+      } else {
+        setCoErr(('message' in res && res.message) ? res.message : (he ? 'היצירה נכשלה. נסו שוב.' : 'Could not create. Try again.'));
+      }
+    });
+  }
 
   useEffect(() => { setErrors({}); setMsg(null); }, [c.id]);
   useEffect(() => {
@@ -251,16 +275,38 @@ export default function CrmContactDetails({
               <div key={key}>
                 <label htmlFor={`detail-${key}`} className="block text-[12px] text-ink-muted">{labels[key]}</label>
                 {key === 'company_id' ? (
-                  <select
-                    {...common}
-                    ref={(el) => { fieldRefs.current[key] = el; }}
-                    value={draft.company_id}
-                    onChange={(e) => setDraft({ ...draft, company_id: e.target.value })}
-                    className={`mt-1 ${input}`}
-                  >
-                    <option value="">{t.fNoCompany}</option>
-                    {companies.map((co) => <option key={co.id} value={co.id}>{co.name}</option>)}
-                  </select>
+                  <>
+                    <select
+                      {...common}
+                      ref={(el) => { fieldRefs.current[key] = el; }}
+                      value={draft.company_id}
+                      onChange={(e) => {
+                        if (e.target.value === '__new__') { setShowNewCo(true); return; }
+                        setShowNewCo(false);
+                        setDraft({ ...draft, company_id: e.target.value });
+                      }}
+                      className={`mt-1 ${input}`}
+                    >
+                      <option value="">{t.fNoCompany}</option>
+                      {allCompanies.map((co) => <option key={co.id} value={co.id}>{co.name}</option>)}
+                      <option value="__new__">{he ? '➕ חברה חדשה…' : '➕ New company…'}</option>
+                    </select>
+                    {showNewCo && (
+                      <div className="mt-2 flex gap-2">
+                        <input
+                          autoFocus value={newCo} onChange={(e) => setNewCo(e.target.value)}
+                          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); createCompany(); } }}
+                          placeholder={he ? 'שם החברה החדשה' : 'New company name'} dir="auto"
+                          className={input}
+                        />
+                        <button type="button" onClick={createCompany} disabled={coPending || !newCo.trim()}
+                          className="shrink-0 rounded-[10px] bg-brand text-white px-3.5 text-[14px] font-semibold disabled:opacity-50">
+                          {coPending ? '…' : (he ? 'צור' : 'Create')}
+                        </button>
+                      </div>
+                    )}
+                    {coErr && <p role="alert" className="text-danger text-[13px] mt-1">{coErr}</p>}
+                  </>
                 ) : key === 'notes' ? (
                   <textarea
                     {...common}

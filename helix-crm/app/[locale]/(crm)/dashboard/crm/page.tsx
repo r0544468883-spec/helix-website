@@ -10,6 +10,7 @@ import CrmDealBoard from '@/components/CrmDealBoard';
 import CrmContactList, { type ListContact } from '@/components/CrmContactList';
 import CrmWorkspaceSwitcher from '@/components/CrmWorkspaceSwitcher';
 import CrmContactDrawer, { type DrawerContact } from '@/components/CrmContactDrawer';
+import CrmOnboarding from '@/components/CrmOnboarding';
 
 export const dynamic = 'force-dynamic';
 
@@ -245,6 +246,8 @@ export default async function CrmPage({ params, searchParams }: { params: Params
       {drawerMissing && (
         <p role="status" className="text-ink-muted text-[13px] bg-surface border border-border rounded-xl px-4 py-3 mb-6">{tc.contactNotFound}</p>
       )}
+
+      {!readOnly && (contactCount ?? 0) === 0 && <CrmOnboarding locale={locale} base={`/${locale}/dashboard`} />}
 
       <div className="mb-12">
         <CrmContactList

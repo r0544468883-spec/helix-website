@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { Building2, Users, Handshake } from 'lucide-react';
+import { Building2, Users, Handshake, Contact } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { getDict } from '@/lib/i18n';
 import { getWorkspace } from '@/lib/crm-workspace';
+import CrmAddCompany from '@/components/CrmAddCompany';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,9 +43,19 @@ export default async function CrmCompaniesPage({ params }: { params: Params }) {
   return (
     <div className="plug-ambient">
       <div className="max-w-[860px] mx-auto px-5 md:px-10 pt-8 md:pt-10 pb-20">
-        <h1 className="font-display text-[26px] md:text-[30px] font-extrabold tracking-tight"><span className="plug-gradient-text">{t.coTitle}</span></h1>
-        <p className="text-[14px] text-ink-secondary mt-1.5 mb-7">{t.coSub}</p>
-
+        <div className="flex items-start justify-between gap-4 flex-wrap">
+          <div>
+            <h1 className="font-display text-[26px] md:text-[30px] font-extrabold tracking-tight"><span className="plug-gradient-text">{t.coTitle}</span></h1>
+            <p className="text-[14px] text-ink-secondary mt-1.5">{t.coSub}</p>
+          </div>
+          <div className="flex items-center gap-2 pt-1">
+            <Link href={`${base}/crm`} className="inline-flex items-center gap-1.5 rounded-xl border border-border px-3.5 py-2.5 text-[14px] font-semibold text-ink-secondary hover:text-ink hover:border-brand/40 transition">
+              <Contact size={15} aria-hidden /> {t.navContacts}
+            </Link>
+            <CrmAddCompany locale={locale} />
+          </div>
+        </div>
+        <div className="mt-7">
         {companies.length === 0 ? (
           <div className="bg-surface border border-border rounded-2xl p-6 rise"><p className="text-ink-secondary text-[14px]">{t.coNoCompanies}</p></div>
         ) : (
@@ -68,6 +79,7 @@ export default async function CrmCompaniesPage({ params }: { params: Params }) {
             ))}
           </div>
         )}
+        </div>
       </div>
     </div>
   );

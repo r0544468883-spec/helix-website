@@ -199,6 +199,38 @@ export async function crmCreateContact(input: {
   return { ok: true };
 }
 
+// Create a company in the active workspace. Needed so a contact can actually be
+// linked to one — before this there was NO way to create a company anywhere, so
+// the contact drawer's company picker was always empty. Returns the new row so
+// the caller (companies page OR the inline "+ create" in the contact drawer) can
+// select it immediately.
+export async function crmCreateCompany(input: {
+  locale: string; name: string; industry?: string; website?: string;
+}): Promise<{ ok: true; id: string; name: string } | { ok: false; error: string; message?: string }> {
+  const c = await ctx();
+  if (!c.ok) return { ok: false, error: c.error };
+  if (!canWrite(c.ws.role)) return readonlyRefusal(input.locale);
+  const name = input.name?.trim();
+  if (!name) return { ok: false, error: 'invalid' };
+  // Don't create a second company with the same name in the same workspace —
+  // reuse it, so repeated "+ create" from the drawer is idempotent.
+  const { data: existing } = await c.supabase
+    .from('crm_companies').select('id, name')
+    .eq('workspace_id', c.ws.workspaceId).ilike('name', name).maybeSingle();
+  if (existing) return { ok: true, id: existing.id as string, name: existing.name as string };
+  const website = input.website?.trim() || null;
+  const { data: created, error } = await c.supabase.from('crm_companies').insert({
+    workspace_id: c.ws.workspaceId,
+    name,
+    industry: input.industry?.trim() || null,
+    website,
+  }).select('id, name').single();
+  if (error || !created) return { ok: false, error: 'failed' };
+  rev(input.locale);
+  revalidatePath(`/${input.locale}/dashboard/crm/companies`);
+  return { ok: true, id: created.id as string, name: created.name as string };
+}
+
 // Bulk import from a mapped list (CSV/Excel/Google/Facebook export, or manual
 // paste). Dedupes by email against the workspace + within the batch, scores each,
 // stamps the source. The workspace is resolved from the session, never the caller.
