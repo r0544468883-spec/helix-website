@@ -199,6 +199,61 @@ export async function crmCreateContact(input: {
   return { ok: true };
 }
 
+// Bulk import from a mapped list (CSV/Excel/Google/Facebook export, or manual
+// paste). Dedupes by email against the workspace + within the batch, scores each,
+// stamps the source. The workspace is resolved from the session, never the caller.
+export async function crmImportContacts(input: {
+  locale: string;
+  source?: string;
+  rows: Array<{ full_name?: string; email?: string; phone?: string }>;
+}): Promise<{ ok: true; imported: number; duplicates: number; invalid: number } | { error: string }> {
+  const c = await ctx();
+  if (!c.ok) return { error: c.error };
+  if (!canWrite(c.ws.role)) return readonlyRefusal(input.locale);
+  const rows = Array.isArray(input.rows) ? input.rows.slice(0, 5000) : [];
+  const source = (input.source || 'import').trim().slice(0, 40) || 'import';
+
+  const { data: existing } = await c.supabase
+    .from('crm_contacts')
+    .select('email')
+    .eq('workspace_id', c.ws.workspaceId)
+    .not('email', 'is', null)
+    .limit(20000);
+  const seen = new Set<string>(
+    ((existing as { email: string | null }[] | null) ?? [])
+      .map((r) => (r.email || '').toLowerCase())
+      .filter(Boolean),
+  );
+
+  let imported = 0, duplicates = 0, invalid = 0;
+  const toInsert: Record<string, unknown>[] = [];
+  const status = 'new';
+  for (const r of rows) {
+    const nameRaw = String(r.full_name || '').trim();
+    const email = r.email ? String(r.email).trim().toLowerCase() : '';
+    const phone = r.phone ? String(r.phone).trim() : '';
+    if (!nameRaw && !email && !phone) { invalid += 1; continue; }
+    if (email && seen.has(email)) { duplicates += 1; continue; }
+    if (email) seen.add(email);
+    const full_name = (nameRaw || email || phone).slice(0, 200);
+    const enriched = email ? enrichEmail(email) : { isBusiness: false };
+    const score = scoreContact({ is_business: enriched.isBusiness, status, phone });
+    toInsert.push({
+      owner_id: c.user.id, workspace_id: c.ws.workspaceId,
+      full_name, email: email || null, phone: phone || null, source,
+      is_business: enriched.isBusiness, status, ...STATUS_LEGACY[status], score,
+    });
+    imported += 1;
+  }
+
+  for (let i = 0; i < toInsert.length; i += 500) {
+    const { error } = await c.supabase.from('crm_contacts').insert(toInsert.slice(i, i + 500));
+    if (error) return { error: 'failed' };
+  }
+  rev(input.locale);
+  return { ok: true, imported, duplicates, invalid };
+}
+
 export async function crmUpdateContact(input: { locale: string; id: string; status?: string }) {
   const c = await ctx();
   if (!c.ok) return { error: c.error };
