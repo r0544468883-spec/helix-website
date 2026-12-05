@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   Menu, X, Contact, Users, KeyRound, Workflow, CheckSquare, BarChart3, LayoutGrid,
-  TrendingUp, Clock, Mail, Briefcase, Lightbulb, Megaphone, Settings, ChevronDown, Sparkles, Building2, KanbanSquare,
+  TrendingUp, Clock, Mail, Briefcase, Lightbulb, Megaphone, Settings, ChevronDown, Sparkles, Building2, KanbanSquare, Target,
 } from 'lucide-react';
 import { Drawer } from '@/lib/motion/Drawer';
 import { getDict, dirOf } from '@/lib/i18n';
@@ -39,6 +39,7 @@ function useMenu(locale: string) {
     {
       key: 'insights', label: t.navGroupInsights, Icon: Lightbulb,
       items: [
+        { href: `${base}/crm/forecast`, label: locale === 'en' ? 'Forecast' : 'תחזית', Icon: Target },
         { href: `${base}/crm/analytics`, label: t.navAnalytics, Icon: TrendingUp },
         { href: `${base}/crm/reports`, label: t.navReports, Icon: BarChart3 },
       ],
