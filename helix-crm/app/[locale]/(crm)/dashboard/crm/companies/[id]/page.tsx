@@ -3,7 +3,8 @@ import { notFound, redirect } from 'next/navigation';
 import { Building2, Globe } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { getDict, formatDate } from '@/lib/i18n';
-import { getWorkspace } from '@/lib/crm-workspace';
+import { getWorkspace, canWrite } from '@/lib/crm-workspace';
+import CrmCompanyTasks, { type CompanyTask } from '@/components/CrmCompanyTasks';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,6 +16,7 @@ type Params = Promise<{ locale: string; id: string }>;
 export default async function CrmCompanyPage({ params }: { params: Params }) {
   const { locale, id } = await params;
   const tc = getDict(locale).crm;
+  const he = locale !== 'en';
   const supabase = await createClient();
 
   const { data: { user } } = await supabase.auth.getUser();
@@ -58,6 +60,13 @@ export default async function CrmCompanyPage({ params }: { params: Params }) {
   const tasks = (tks ?? []) as { id: string; title: string; due_date: string | null; contact_id: string | null }[];
   const nameOf = (cid: string | null) => contacts.find((c) => c.id === cid)?.full_name ?? null;
   const openValue = deals.filter((d) => d.status === 'open').reduce((s, d) => s + (d.value ?? 0), 0);
+  const readOnly = !canWrite(ws.role);
+
+  // Tasks attached directly to this company (no contact).
+  const { data: coTks } = await supabase.from('crm_tasks')
+    .select('id, title, due_date').eq('workspace_id', ws.workspaceId).eq('company_id', id).eq('status', 'open')
+    .order('due_date', { ascending: true }).limit(30);
+  const companyTasks = (coTks ?? []) as CompanyTask[];
 
   const card = 'bg-surface border border-border rounded-2xl p-5';
   const h2 = 'font-display text-[14.5px] font-extrabold mb-3';
@@ -150,9 +159,13 @@ export default async function CrmCompanyPage({ params }: { params: Params }) {
               </div>
             </div>
 
+            <div className={`${card} rise`} style={{ ['--d' as string]: '280ms' }}>
+              <CrmCompanyTasks locale={locale} companyId={id} tasks={companyTasks} readOnly={readOnly} />
+            </div>
+
             {tasks.length > 0 && (
               <div className={`${card} rise`} style={{ ['--d' as string]: '300ms' }}>
-                <h2 className={h2}>{tc.coOpenTasks} <span className="text-ink-muted font-semibold">{tasks.length}</span></h2>
+                <h2 className={h2}>{tc.coOpenTasks} <span className="text-ink-muted font-semibold">{he ? 'מאנשי הקשר' : 'from contacts'} · {tasks.length}</span></h2>
                 <div className="flex flex-col">
                   {tasks.map((tk) => (
                     <div key={tk.id} className="py-2 border-t first:border-t-0 border-border">

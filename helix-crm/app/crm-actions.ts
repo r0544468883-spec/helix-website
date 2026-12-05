@@ -748,6 +748,26 @@ export async function crmSetNextStep(input: {
   return { ok: true as const, id: data.id as string, due_date: due };
 }
 
+// A task on a COMPANY (no specific contact) — "call ACME", "send the quote".
+// Needs crm_tasks.company_id + nullable contact_id (migration v25).
+export async function crmCreateCompanyTask(input: { locale: string; company_id: string; title: string; due_in?: '1m' | '3m' }): Promise<{ ok: true; id: string } | { ok: false; error: string; message?: string }> {
+  const c = await ctx();
+  if (!c.ok) return { ok: false, error: c.error };
+  if (!canWrite(c.ws.role)) return readonlyRefusal(input.locale);
+  const title = input.title?.trim();
+  if (!title) return { ok: false, error: 'invalid' };
+  const { data: company } = await c.supabase.from('crm_companies').select('id')
+    .eq('id', input.company_id).eq('workspace_id', c.ws.workspaceId).maybeSingle();
+  if (!company) return { ok: false, error: 'notfound' };
+  const due = input.due_in ? addMonthsIso(todayInIsrael(), input.due_in === '3m' ? 3 : 1) : null;
+  const { data, error } = await c.supabase.from('crm_tasks').insert({
+    owner_id: c.user.id, workspace_id: c.ws.workspaceId, company_id: input.company_id, title, due_date: due,
+  }).select('id').single();
+  if (error || !data) return { ok: false, error: 'failed' };
+  revalidatePath(`/${input.locale}/dashboard/crm/companies/${input.company_id}`);
+  return { ok: true, id: data.id as string };
+}
+
 /**
  * Changes an open next step's title or due date, or marks it done. Done writes a
  * `task` row ("בוצע: …") straight into the timeline: history, not a touch.
