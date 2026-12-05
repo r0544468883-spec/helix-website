@@ -93,6 +93,11 @@ export default async function CrmPage({ params, searchParams }: { params: Params
     last_activity_at: string | null; created_at: string | null;
   }[];
 
+  // Saved views for the contacts board (only needed when the board view is shown).
+  const { data: contactViewsData } = boardView
+    ? await supabase.from('crm_saved_views').select('id, name, filters').eq('workspace_id', ws.workspaceId).eq('scope', 'contacts').order('position')
+    : { data: [] as { id: string; name: string; filters: Record<string, unknown> }[] };
+
   const deals = (dealsData ?? []).map((d: Record<string, unknown>) => ({
     ...d,
     contactName: Array.isArray(d.crm_contacts) ? (d.crm_contacts[0] as { full_name: string } | undefined)?.full_name : (d.crm_contacts as { full_name: string } | null)?.full_name,
@@ -264,6 +269,7 @@ export default async function CrmPage({ params, searchParams }: { params: Params
             locale={locale}
             base={base}
             readOnly={readOnly}
+            views={((contactViewsData ?? []) as { id: string; name: string; filters: Record<string, unknown> }[])}
             contacts={contacts.map((c) => ({ id: c.id, full_name: c.full_name, status: c.status, score: c.score, company: c.company ?? null, source: c.source }))}
           />
         ) : (

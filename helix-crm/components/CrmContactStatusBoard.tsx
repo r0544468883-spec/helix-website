@@ -3,13 +3,14 @@
 import { useMemo, useOptimistic, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { GripVertical, ArrowLeftRight, Building2, Search } from 'lucide-react';
-import { crmUpdateContact } from '@/app/crm-actions';
+import { GripVertical, ArrowLeftRight, Building2, Search, Plus, X, Check } from 'lucide-react';
+import { crmUpdateContact, crmCreateSavedView, crmDeleteSavedView } from '@/app/crm-actions';
 
 export type BoardContact = {
   id: string; full_name: string; status: string; score: number | null;
   company: string | null; source: string | null;
 };
+export type SavedViewItem = { id: string; name: string; filters: Record<string, unknown> };
 
 // The contact statuses as board columns (path first, then exits), each with a hue.
 // Labels mirror the dict's cs_* strings so the board reads the same as the chips.
@@ -28,9 +29,9 @@ const STATUS_COLUMNS: { key: string; he: string; en: string; color: string }[] =
 function tint(hex: string, a: number) { return `color-mix(in srgb, ${hex} ${Math.round(a * 100)}%, transparent)`; }
 
 export default function CrmContactStatusBoard({
-  locale, contacts: initial, readOnly, base,
+  locale, contacts: initial, readOnly, base, views = [],
 }: {
-  locale: string; contacts: BoardContact[]; readOnly: boolean; base: string;
+  locale: string; contacts: BoardContact[]; readOnly: boolean; base: string; views?: SavedViewItem[];
 }) {
   const router = useRouter();
   const he = locale !== 'en';
@@ -45,6 +46,27 @@ export default function CrmContactStatusBoard({
   const [q, setQ] = useState('');
   const [src, setSrc] = useState('');
   const [sort, setSort] = useState<'recent' | 'score' | 'name'>('recent');
+  const [activeView, setActiveView] = useState<string | null>(null);
+  const [savingView, setSavingView] = useState(false);
+  const [viewName, setViewName] = useState('');
+  const [, startViewTx] = useTransition();
+
+  function applyView(v: SavedViewItem) {
+    const f = (v.filters ?? {}) as { q?: string; src?: string; sort?: string };
+    setQ(f.q ?? ''); setSrc(f.src ?? ''); setSort((f.sort as typeof sort) ?? 'recent'); setActiveView(v.id);
+  }
+  function resetView() { setQ(''); setSrc(''); setSort('recent'); setActiveView(null); }
+  function saveView() {
+    const name = viewName.trim(); if (!name) return;
+    startViewTx(async () => {
+      const r = await crmCreateSavedView({ locale, scope: 'contacts', name, filters: { q, src, sort } });
+      setViewName(''); setSavingView(false);
+      if ('ok' in r && r.ok) router.refresh();
+    });
+  }
+  function removeView(id: string) {
+    startViewTx(async () => { await crmDeleteSavedView({ locale, id }); if (activeView === id) resetView(); router.refresh(); });
+  }
 
   const sources = useMemo(() => Array.from(new Set(contacts.map((c) => c.source).filter(Boolean))) as string[], [contacts]);
 
@@ -83,6 +105,27 @@ export default function CrmContactStatusBoard({
   return (
     <div>
       <style>{CSS}</style>
+      {/* Saved view tabs */}
+      <div className="mb-2.5 flex items-center gap-1.5 flex-wrap">
+        <button onClick={resetView} className={`cpb-tab${activeView === null ? ' cpb-tab-on' : ''}`}>{he ? 'הכל' : 'All'}</button>
+        {views.map((v) => (
+          <span key={v.id} className={`cpb-tab-wrap${activeView === v.id ? ' cpb-tab-on' : ''}`}>
+            <button onClick={() => applyView(v)} className="cpb-tab-label" dir="auto">{v.name}</button>
+            {!readOnly && <button onClick={() => removeView(v.id)} className="cpb-tab-x" aria-label={he ? 'מחיקת תצוגה' : 'Delete view'}><X size={11} /></button>}
+          </span>
+        ))}
+        {!readOnly && (savingView ? (
+          <span className="inline-flex items-center gap-1">
+            <input autoFocus value={viewName} onChange={(e) => setViewName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && saveView()}
+              placeholder={he ? 'שם התצוגה' : 'View name'} dir="auto" className="rounded-lg border border-border bg-surface px-2.5 py-1.5 text-[13px] w-[120px]" />
+            <button onClick={saveView} className="cpb-tab cpb-tab-on"><Check size={13} /></button>
+            <button onClick={() => setSavingView(false)} className="cpb-tab"><X size={13} /></button>
+          </span>
+        ) : (
+          <button onClick={() => setSavingView(true)} className="cpb-tab inline-flex items-center gap-1 text-brand-ink"><Plus size={13} /> {he ? 'שמור תצוגה' : 'Save view'}</button>
+        ))}
+      </div>
+
       <div className="mb-3 flex items-center gap-2 flex-wrap">
         <div className="relative">
           <Search size={15} className="absolute top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none" style={{ insetInlineStart: 10 }} aria-hidden />
@@ -186,5 +229,12 @@ const CSS = `
 .cpb-move{ display:grid; place-items:center; color:var(--color-ink-muted); border-radius:6px; padding:2px; } .cpb-move:hover{ color:var(--color-brand-ink); background:color-mix(in srgb,var(--color-brand) 10%,transparent); }
 .cpb-move-menu{ margin-top:8px; display:flex; flex-direction:column; gap:2px; background:var(--color-bg); border:1px solid var(--color-border); border-radius:10px; padding:4px; max-height:220px; overflow-y:auto; }
 .cpb-move-item{ display:flex; align-items:center; gap:7px; font-size:12.5px; color:var(--color-ink); padding:5px 7px; border-radius:7px; text-align:start; } .cpb-move-item:hover{ background:color-mix(in srgb,var(--color-brand) 9%,transparent); }
+.cpb-tab{ font-size:12.5px; font-weight:600; color:var(--color-ink-secondary); background:var(--color-surface); border:1px solid var(--color-border); border-radius:999px; padding:5px 12px; transition:all .15s ease; }
+.cpb-tab:hover{ border-color:color-mix(in srgb,var(--color-brand) 35%,var(--color-border)); color:var(--color-ink); }
+.cpb-tab-on{ background:color-mix(in srgb,var(--color-brand) 12%,transparent); border-color:color-mix(in srgb,var(--color-brand) 35%,var(--color-border)); color:var(--color-ink); font-weight:700; }
+.cpb-tab-wrap{ display:inline-flex; align-items:center; gap:2px; background:var(--color-surface); border:1px solid var(--color-border); border-radius:999px; padding-inline-end:6px; }
+.cpb-tab-wrap.cpb-tab-on{ background:color-mix(in srgb,var(--color-brand) 12%,transparent); border-color:color-mix(in srgb,var(--color-brand) 35%,var(--color-border)); }
+.cpb-tab-label{ font-size:12.5px; font-weight:600; color:var(--color-ink); padding:5px 10px; }
+.cpb-tab-x{ display:grid; place-items:center; color:var(--color-ink-muted); border-radius:50%; width:16px; height:16px; } .cpb-tab-x:hover{ color:var(--color-danger,#ef4444); background:rgba(0,0,0,.06); }
 @media (prefers-reduced-motion: reduce){ .cpb-card{ transition:none; } }
 `;
