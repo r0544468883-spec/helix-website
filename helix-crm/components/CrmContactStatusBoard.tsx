@@ -43,17 +43,27 @@ export default function CrmContactStatusBoard({
   const [over, setOver] = useState<string | null>(null);
   const [moveCard, setMoveCard] = useState<string | null>(null);
   const [q, setQ] = useState('');
+  const [src, setSrc] = useState('');
+  const [sort, setSort] = useState<'recent' | 'score' | 'name'>('recent');
+
+  const sources = useMemo(() => Array.from(new Set(contacts.map((c) => c.source).filter(Boolean))) as string[], [contacts]);
 
   const byStatus = useMemo(() => {
     const needle = q.trim().toLowerCase();
     const m = new Map<string, BoardContact[]>();
     for (const s of STATUS_COLUMNS) m.set(s.key, []);
     for (const c of contacts) {
+      if (src && c.source !== src) continue;
       if (needle && !`${c.full_name} ${c.company ?? ''} ${c.source ?? ''}`.toLowerCase().includes(needle)) continue;
       const k = m.has(c.status) ? c.status : 'new'; m.get(k)!.push(c);
     }
+    if (sort !== 'recent') {
+      for (const list of m.values()) {
+        list.sort((a, b) => (sort === 'score' ? (b.score ?? 0) - (a.score ?? 0) : a.full_name.localeCompare(b.full_name, 'he')));
+      }
+    }
     return m;
-  }, [contacts, q]);
+  }, [contacts, q, src, sort]);
 
   // Only show columns that have cards OR are on the main path — keeps empty exit
   // columns from cluttering, but always shows the working pipeline.
@@ -73,14 +83,28 @@ export default function CrmContactStatusBoard({
   return (
     <div>
       <style>{CSS}</style>
-      <div className="relative mb-3 w-fit">
-        <Search size={15} className="absolute top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none" style={{ insetInlineStart: 10 }} aria-hidden />
-        <input
-          value={q} onChange={(e) => setQ(e.target.value)}
-          placeholder={he ? 'חיפוש ליד…' : 'Search lead…'} aria-label={he ? 'חיפוש לידים' : 'Search leads'}
-          className="rounded-xl border border-border bg-surface pe-3 py-2.5 text-[14px] w-[180px] focus:w-[240px] focus:outline-none focus:border-brand/50 transition-all"
-          style={{ paddingInlineStart: 30 }}
-        />
+      <div className="mb-3 flex items-center gap-2 flex-wrap">
+        <div className="relative">
+          <Search size={15} className="absolute top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none" style={{ insetInlineStart: 10 }} aria-hidden />
+          <input
+            value={q} onChange={(e) => setQ(e.target.value)}
+            placeholder={he ? 'חיפוש ליד…' : 'Search lead…'} aria-label={he ? 'חיפוש לידים' : 'Search leads'}
+            className="rounded-xl border border-border bg-surface pe-3 py-2.5 text-[14px] w-[180px] focus:w-[240px] focus:outline-none focus:border-brand/50 transition-all"
+            style={{ paddingInlineStart: 30 }}
+          />
+        </div>
+        <select value={src} onChange={(e) => setSrc(e.target.value)} aria-label={he ? 'סינון לפי מקור' : 'Filter by source'}
+          className="rounded-xl border border-border bg-surface px-3 py-2.5 text-[13px] text-ink-secondary focus:outline-none focus:border-brand/50">
+          <option value="">{he ? 'כל המקורות' : 'All sources'}</option>
+          {sources.map((s) => <option key={s} value={s}>{s}</option>)}
+        </select>
+        <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} aria-label={he ? 'מיון' : 'Sort'}
+          className="rounded-xl border border-border bg-surface px-3 py-2.5 text-[13px] text-ink-secondary focus:outline-none focus:border-brand/50">
+          <option value="recent">{he ? 'מיון: אחרונים' : 'Sort: recent'}</option>
+          <option value="score">{he ? 'מיון: ניקוד' : 'Sort: score'}</option>
+          <option value="name">{he ? 'מיון: שם' : 'Sort: name'}</option>
+        </select>
+        {(src || q) && <button onClick={() => { setSrc(''); setQ(''); }} className="text-[13px] text-brand-ink font-semibold">{he ? 'ניקוי' : 'Clear'}</button>}
       </div>
       <div className="cpb-scroll pb-4">
       {columns.map((s) => {
