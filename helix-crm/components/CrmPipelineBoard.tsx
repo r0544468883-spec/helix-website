@@ -107,9 +107,9 @@ export default function CrmPipelineBoard({
             <section
               key={s.id}
               className={`cpb-col${isOver ? ' cpb-col-over' : ''}`}
-              onDragOver={(e) => { if (dragId) { e.preventDefault(); setOverStage(s.id); } }}
+              onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; setOverStage(s.id); }}
               onDragLeave={() => setOverStage((v) => (v === s.id ? null : v))}
-              onDrop={(e) => { e.preventDefault(); if (dragId) doMove(dragId, s.id); setDragId(null); setOverStage(null); }}
+              onDrop={(e) => { e.preventDefault(); const id = e.dataTransfer.getData('text/plain') || dragId; if (id) doMove(id, s.id); setDragId(null); setOverStage(null); }}
             >
               <header className="cpb-col-head" style={{ background: tint(s.color, 0.14), borderColor: tint(s.color, 0.35) }}>
                 <span className="size-2.5 rounded-full shrink-0" style={{ background: s.color }} aria-hidden />
@@ -136,7 +136,7 @@ export default function CrmPipelineBoard({
                   <article
                     key={d.id}
                     draggable={!readOnly}
-                    onDragStart={() => setDragId(d.id)}
+                    onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', d.id); setDragId(d.id); }}
                     onDragEnd={() => { setDragId(null); setOverStage(null); }}
                     className={`cpb-card${dragId === d.id ? ' cpb-card-drag' : ''}`}
                   >
@@ -144,7 +144,7 @@ export default function CrmPipelineBoard({
                       {!readOnly && <GripVertical size={14} className="text-ink-soft mt-0.5 shrink-0 cursor-grab" aria-hidden />}
                       <div className="flex-1 min-w-0">
                         {d.contactId ? (
-                          <Link href={`${base}/crm/${d.contactId}`} className="block text-[14px] font-semibold text-ink truncate hover:text-brand-ink" dir="auto">{d.contactName}</Link>
+                          <Link href={`${base}/crm/${d.contactId}`} draggable={false} className="block text-[14px] font-semibold text-ink truncate hover:text-brand-ink" dir="auto">{d.contactName}</Link>
                         ) : (
                           <span className="block text-[14px] font-semibold text-ink truncate" dir="auto">{d.contactName}</span>
                         )}
