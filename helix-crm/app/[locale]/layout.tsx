@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Heebo, Rubik, JetBrains_Mono } from 'next/font/google';
+import type { CSSProperties } from 'react';
 import { notFound } from 'next/navigation';
 import { cookies } from 'next/headers';
 import '../globals.css';
@@ -10,27 +10,17 @@ import { THEME_COOKIE, themeFrom } from '@/lib/theme';
 // page lives under app/[locale]/, so <html>/<body>, the fonts and globals.css stay
 // here. The chrome moved down into the two route groups: (crm) renders the lean CRM
 // shell, (stage) keeps the directory chrome it always had. See DESIGN.md — CRM Shell.
-
-const heebo = Heebo({
-  subsets: ['hebrew', 'latin'],
-  weight: ['400', '500', '700', '900'],
-  variable: '--font-heebo',
-  display: 'swap',
-});
-
-const rubik = Rubik({
-  subsets: ['hebrew', 'latin'],
-  weight: ['400', '700', '900'],
-  variable: '--font-rubik',
-  display: 'swap',
-});
-
-const jetbrains = JetBrains_Mono({
-  subsets: ['latin'],
-  weight: ['500'],
-  variable: '--font-jetbrains',
-  display: 'swap',
-});
+//
+// Fonts are loaded with a plain Google Fonts <link> (not next/font/google), which
+// fetches at build time and broke App Hosting builds with a next/font loader crash.
+// The three --font-* CSS variables globals.css expects are set on <html>.
+const FONT_VARS = {
+  '--font-heebo': "'Heebo', sans-serif",
+  '--font-rubik': "'Rubik', sans-serif",
+  '--font-jetbrains': "'JetBrains Mono', monospace",
+} as CSSProperties;
+const FONTS_HREF =
+  'https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;900&family=JetBrains+Mono:wght@500&family=Rubik:wght@400;700;900&display=swap';
 
 export async function generateMetadata({
   params,
@@ -57,9 +47,15 @@ export default async function LocaleLayout({
   const theme = themeFrom((await cookies()).get(THEME_COOKIE)?.value);
 
   return (
-    <html lang={locale} dir={isRtl(locale) ? 'rtl' : 'ltr'} data-theme={theme}>
+    <html lang={locale} dir={isRtl(locale) ? 'rtl' : 'ltr'} data-theme={theme} style={FONT_VARS}>
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link rel="stylesheet" href={FONTS_HREF} />
+      </head>
       <body
-        className={`${heebo.className} ${heebo.variable} ${rubik.variable} ${jetbrains.variable} bg-bg text-ink min-h-screen flex flex-col`}
+        className="bg-bg text-ink min-h-screen flex flex-col"
+        style={{ fontFamily: "'Heebo', sans-serif" }}
       >
         {/* Stays at the document level so it is the first focusable thing in the DOM,
             ahead of whichever group layout renders the nav. Targets the <main> that
