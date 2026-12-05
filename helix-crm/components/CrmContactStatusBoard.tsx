@@ -3,8 +3,8 @@
 import { useMemo, useOptimistic, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { GripVertical, ArrowLeftRight, Building2, Search, Plus, X, Check } from 'lucide-react';
-import { crmUpdateContact, crmCreateSavedView, crmDeleteSavedView } from '@/app/crm-actions';
+import { GripVertical, ArrowLeftRight, Building2, Search, Plus, X, Check, CheckSquare, Square } from 'lucide-react';
+import { crmUpdateContact, crmCreateSavedView, crmDeleteSavedView, crmBulkSetStatus } from '@/app/crm-actions';
 
 export type BoardContact = {
   id: string; full_name: string; status: string; score: number | null;
@@ -43,7 +43,21 @@ export default function CrmContactStatusBoard({
   const [dragId, setDragId] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
   const [moveCard, setMoveCard] = useState<string | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkPending, startBulk] = useTransition();
   const [q, setQ] = useState('');
+
+  function toggleSel(id: string) {
+    setSelected((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  }
+  function bulkTo(status: string) {
+    const ids = [...selected]; if (!ids.length) return;
+    startBulk(async () => {
+      await crmBulkSetStatus({ locale, ids, status });
+      setSelected(new Set());
+      router.refresh();
+    });
+  }
   const [src, setSrc] = useState('');
   const [sort, setSort] = useState<'recent' | 'score' | 'name'>('recent');
   const [activeView, setActiveView] = useState<string | null>(null);
@@ -173,9 +187,14 @@ export default function CrmContactStatusBoard({
                   draggable={!readOnly}
                   onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', c.id); setDragId(c.id); }}
                   onDragEnd={() => { setDragId(null); setOver(null); }}
-                  className={`cpb-card${dragId === c.id ? ' cpb-card-drag' : ''}`}
+                  className={`cpb-card${dragId === c.id ? ' cpb-card-drag' : ''}${selected.has(c.id) ? ' cpb-card-sel' : ''}`}
                 >
                   <div className="flex items-start gap-2">
+                    {!readOnly && (
+                      <button onClick={(e) => { e.stopPropagation(); toggleSel(c.id); }} className="mt-0.5 shrink-0" aria-label={he ? 'בחירה' : 'Select'}>
+                        {selected.has(c.id) ? <CheckSquare size={15} className="text-brand-ink" /> : <Square size={15} className="text-ink-soft hover:text-ink-muted" />}
+                      </button>
+                    )}
                     {!readOnly && <GripVertical size={14} className="text-ink-soft mt-0.5 shrink-0 cursor-grab" aria-hidden />}
                     <div className="flex-1 min-w-0">
                       <Link href={`${base}/crm/${c.id}`} draggable={false} className="block text-[14px] font-semibold text-ink truncate hover:text-brand-ink" dir="auto">{c.full_name}</Link>
@@ -210,6 +229,18 @@ export default function CrmContactStatusBoard({
         );
       })}
       </div>
+
+      {selected.size > 0 && !readOnly && (
+        <div className="cpb-bulkbar">
+          <span className="text-[13px] font-bold">{selected.size} {he ? 'נבחרו' : 'selected'}</span>
+          <select defaultValue="" disabled={bulkPending} onChange={(e) => { const v = e.target.value; e.currentTarget.value = ''; if (v) bulkTo(v); }}
+            className="rounded-lg border border-border bg-surface px-3 py-2 text-[13px] text-ink">
+            <option value="">{he ? 'העבר לסטטוס…' : 'Move to…'}</option>
+            {STATUS_COLUMNS.map((s) => <option key={s.key} value={s.key}>{he ? s.he : s.en}</option>)}
+          </select>
+          <button onClick={() => setSelected(new Set())} className="text-[13px] text-ink-secondary hover:text-ink">{he ? 'נקה' : 'Clear'}</button>
+        </div>
+      )}
     </div>
   );
 }
@@ -224,6 +255,8 @@ const CSS = `
 .cpb-card{ background:var(--color-surface); border:1px solid var(--color-border); border-radius:12px; padding:11px 12px; transition:border-color .18s ease, box-shadow .18s ease; }
 .cpb-card:hover{ border-color:color-mix(in srgb,var(--color-brand) 35%,var(--color-border)); box-shadow:0 8px 22px -14px rgba(16,185,129,.4); }
 .cpb-card-drag{ opacity:.5; }
+.cpb-card-sel{ border-color:var(--color-brand); box-shadow:0 0 0 1px var(--color-brand); }
+.cpb-bulkbar{ position:fixed; inset-inline:0; bottom:18px; margin-inline:auto; width:fit-content; z-index:50; display:flex; align-items:center; gap:12px; background:var(--color-surface); border:1px solid var(--color-border-strong); border-radius:14px; padding:10px 16px; box-shadow:0 18px 44px -16px rgba(0,0,0,.45); }
 .cpb-chip{ font-size:11px; color:var(--color-ink-secondary); background:color-mix(in srgb,var(--color-ink) 6%,transparent); border-radius:999px; padding:1px 8px; }
 .cpb-avatar{ display:grid; place-items:center; width:26px; height:26px; border-radius:50%; background:linear-gradient(135deg,var(--color-brand),var(--color-accent)); color:#fff; font-size:12px; font-weight:800; flex-shrink:0; }
 .cpb-move{ display:grid; place-items:center; color:var(--color-ink-muted); border-radius:6px; padding:2px; } .cpb-move:hover{ color:var(--color-brand-ink); background:color-mix(in srgb,var(--color-brand) 10%,transparent); }

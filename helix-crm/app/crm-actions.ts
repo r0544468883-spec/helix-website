@@ -566,6 +566,22 @@ export async function crmEnsureStages(locale: string): Promise<{ ok: boolean }> 
   return { ok: true };
 }
 
+// Bulk status change — select many leads on the board and move them at once.
+export async function crmBulkSetStatus(input: { locale: string; ids: string[]; status: string }): Promise<{ ok: true; count: number } | { ok: false; error: string; message?: string }> {
+  const c = await ctx();
+  if (!c.ok) return { ok: false, error: c.error };
+  if (!canWrite(c.ws.role)) return readonlyRefusal(input.locale);
+  if (!isContactStatus(input.status)) return { ok: false, error: 'invalid' };
+  const ids = (input.ids ?? []).filter(Boolean).slice(0, 500);
+  if (!ids.length) return { ok: false, error: 'invalid' };
+  const { error } = await c.supabase.from('crm_contacts')
+    .update({ status: input.status, ...STATUS_LEGACY[input.status as ContactStatus], last_activity_at: new Date().toISOString() })
+    .in('id', ids).eq('workspace_id', c.ws.workspaceId);
+  if (error) return { ok: false, error: 'failed' };
+  rev(input.locale);
+  return { ok: true, count: ids.length };
+}
+
 // ── Saved views (named filter presets shown as tabs on the boards) ───────────
 export type SavedView = { id: string; name: string; scope: string; filters: Record<string, unknown> };
 
