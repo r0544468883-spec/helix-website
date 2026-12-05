@@ -5,6 +5,8 @@ import { createClient } from '@/lib/supabase/server';
 import { getDict, formatDate } from '@/lib/i18n';
 import { getWorkspace, canWrite } from '@/lib/crm-workspace';
 import CrmCompanyTasks, { type CompanyTask } from '@/components/CrmCompanyTasks';
+import CrmCustomValues from '@/components/CrmCustomValues';
+import type { CustomField as CompanyField } from '@/app/crm-actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,9 +29,12 @@ export default async function CrmCompanyPage({ params }: { params: Params }) {
 
   const { data: co } = await supabase
     .from('crm_companies')
-    .select('id, name, industry, size, website, notes, lifecycle_stage')
+    .select('id, name, industry, size, website, notes, lifecycle_stage, custom')
     .eq('id', id).eq('workspace_id', ws.workspaceId).maybeSingle();
   if (!co) notFound();
+
+  const { data: cfData } = await supabase.from('crm_custom_fields').select('id, entity, key, label, type, options, position').eq('workspace_id', ws.workspaceId).eq('entity', 'company').order('position');
+  const companyFields = (cfData ?? []) as CompanyField[];
 
   const { data: ppl } = await supabase
     .from('crm_contacts')
@@ -161,6 +166,11 @@ export default async function CrmCompanyPage({ params }: { params: Params }) {
 
             <div className={`${card} rise`} style={{ ['--d' as string]: '280ms' }}>
               <CrmCompanyTasks locale={locale} companyId={id} tasks={companyTasks} readOnly={readOnly} />
+            </div>
+
+            <div className={`${card} rise`} style={{ ['--d' as string]: '290ms' }}>
+              <CrmCustomValues locale={locale} entity="company" recordId={id} fields={companyFields}
+                values={((co as { custom?: Record<string, string> }).custom ?? {})} readOnly={readOnly} base={base} />
             </div>
 
             {tasks.length > 0 && (

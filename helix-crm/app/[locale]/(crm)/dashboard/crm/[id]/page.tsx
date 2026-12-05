@@ -10,6 +10,8 @@ import CrmContactPanel from '@/components/CrmContactPanel';
 import CrmAiAssist from '@/components/CrmAiAssist';
 import { getAiSettings } from '@/lib/crm-ai';
 import BidiParts from '@/components/BidiParts';
+import CrmCustomValues from '@/components/CrmCustomValues';
+import type { CustomField } from '@/app/crm-actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,11 +34,14 @@ export default async function CrmContactPage({ params }: { params: Params }) {
 
   const { data: contact } = await supabase
     .from('crm_contacts')
-    .select('id, full_name, email, phone, role_title, linkedin_url, status, score, source, notes, company_id, crm_companies(name)')
+    .select('id, full_name, email, phone, role_title, linkedin_url, status, score, source, notes, company_id, custom, crm_companies(name)')
     .eq('id', id)
     .eq('workspace_id', ws.workspaceId)
     .maybeSingle();
   if (!contact) notFound();
+
+  const { data: cfData } = await supabase.from('crm_custom_fields').select('id, entity, key, label, type, options, position').eq('workspace_id', ws.workspaceId).eq('entity', 'contact').order('position');
+  const customFields = (cfData ?? []) as CustomField[];
 
   const company = Array.isArray(contact.crm_companies) ? (contact.crm_companies[0] as { name: string } | undefined)?.name : (contact.crm_companies as { name: string } | null)?.name;
 
@@ -83,6 +88,10 @@ export default async function CrmContactPage({ params }: { params: Params }) {
               )}
               {contact.notes && <div><dt className="text-ink-muted text-[12px] mb-0.5">{tc.coNotes}</dt><dd className="text-ink-secondary whitespace-pre-line leading-relaxed" dir="auto">{String(contact.notes)}</dd></div>}
             </dl>
+            <div className="mt-4 pt-4 border-t border-border">
+              <CrmCustomValues locale={locale} entity="contact" recordId={contact.id} fields={customFields}
+                values={(contact.custom ?? {}) as Record<string, string>} readOnly={!canWrite(ws.role)} base={base} />
+            </div>
           </aside>
 
           {/* Center: status + logger, AI, timeline */}

@@ -644,6 +644,116 @@ export async function crmBulkSetStatus(input: { locale: string; ids: string[]; s
   return { ok: true, count: ids.length };
 }
 
+// ── Custom fields ────────────────────────────────────────────────────────────
+export type CustomField = { id: string; entity: string; key: string; label: string; type: string; options: string[]; position: number };
+
+export async function crmCreateCustomField(input: { locale: string; entity: 'contact' | 'company'; label: string; type?: 'text' | 'number' | 'date' | 'select'; options?: string[] }): Promise<{ ok: true; field: CustomField } | { ok: false; error: string; message?: string }> {
+  const c = await ctx();
+  if (!c.ok) return { ok: false, error: c.error };
+  if (!isAdminRole(c.ws.role)) return adminRefusal(input.locale);
+  const label = input.label?.trim();
+  if (!label) return { ok: false, error: 'invalid' };
+  const key = 'f_' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36);
+  const { data: last } = await c.supabase.from('crm_custom_fields').select('position').eq('workspace_id', c.ws.workspaceId).eq('entity', input.entity).order('position', { ascending: false }).limit(1).maybeSingle();
+  const position = ((last?.position as number | undefined) ?? -1) + 1;
+  const { data, error } = await c.supabase.from('crm_custom_fields').insert({
+    workspace_id: c.ws.workspaceId, entity: input.entity, key, label, type: input.type || 'text', options: input.options ?? [], position,
+  }).select('id, entity, key, label, type, options, position').single();
+  if (error || !data) return { ok: false, error: 'failed' };
+  revalidatePath(`/${input.locale}/dashboard/crm/fields`);
+  return { ok: true, field: data as CustomField };
+}
+
+export async function crmDeleteCustomField(input: { locale: string; id: string }): Promise<{ ok: boolean; error?: string }> {
+  const c = await ctx();
+  if (!c.ok) return { ok: false, error: c.error };
+  if (!isAdminRole(c.ws.role)) return { ok: false, error: 'forbidden' };
+  const { error } = await c.supabase.from('crm_custom_fields').delete().eq('id', input.id).eq('workspace_id', c.ws.workspaceId);
+  if (error) return { ok: false, error: 'failed' };
+  revalidatePath(`/${input.locale}/dashboard/crm/fields`);
+  return { ok: true };
+}
+
+export async function crmSetCustomValue(input: { locale: string; entity: 'contact' | 'company'; recordId: string; key: string; value: string }): Promise<{ ok: boolean; error?: string }> {
+  const c = await ctx();
+  if (!c.ok) return { ok: false, error: c.error };
+  if (!canWrite(c.ws.role)) return { ok: false, error: 'readonly' };
+  const table = input.entity === 'company' ? 'crm_companies' : 'crm_contacts';
+  const { data: row } = await c.supabase.from(table).select('custom').eq('id', input.recordId).eq('workspace_id', c.ws.workspaceId).maybeSingle();
+  if (!row) return { ok: false, error: 'notfound' };
+  const custom = { ...((row as { custom?: Record<string, unknown> }).custom ?? {}) };
+  if (input.value === '') delete custom[input.key]; else custom[input.key] = input.value;
+  const { error } = await c.supabase.from(table).update({ custom }).eq('id', input.recordId).eq('workspace_id', c.ws.workspaceId);
+  if (error) return { ok: false, error: 'failed' };
+  revalidatePath(`/${input.locale}/dashboard/crm/${input.recordId}`);
+  return { ok: true };
+}
+
+// ── Deal line items (quotes) ─────────────────────────────────────────────────
+type Db = Awaited<ReturnType<typeof createClient>>;
+async function recomputeDealValue(supabase: Db, workspaceId: string, dealId: string) {
+  const { data: items } = await supabase.from('crm_deal_items').select('qty, unit_price').eq('deal_id', dealId).eq('workspace_id', workspaceId);
+  const total = ((items ?? []) as { qty: number; unit_price: number }[]).reduce((s, i) => s + Number(i.qty) * Number(i.unit_price), 0);
+  await supabase.from('crm_deals').update({ value: total }).eq('id', dealId).eq('workspace_id', workspaceId);
+}
+
+export async function crmAddDealItem(input: { locale: string; dealId: string; name: string; qty?: number; unitPrice?: number }): Promise<{ ok: boolean; error?: string }> {
+  const c = await ctx();
+  if (!c.ok) return { ok: false, error: c.error };
+  if (!canWrite(c.ws.role)) return { ok: false, error: 'readonly' };
+  const name = input.name?.trim(); if (!name) return { ok: false, error: 'invalid' };
+  const { data: last } = await c.supabase.from('crm_deal_items').select('position').eq('deal_id', input.dealId).order('position', { ascending: false }).limit(1).maybeSingle();
+  const position = ((last?.position as number | undefined) ?? -1) + 1;
+  const { error } = await c.supabase.from('crm_deal_items').insert({
+    workspace_id: c.ws.workspaceId, deal_id: input.dealId, name, qty: input.qty ?? 1, unit_price: input.unitPrice ?? 0, position,
+  });
+  if (error) return { ok: false, error: 'failed' };
+  await recomputeDealValue(c.supabase, c.ws.workspaceId, input.dealId);
+  revalidatePath(`/${input.locale}/dashboard/crm/deals/${input.dealId}`);
+  return { ok: true };
+}
+
+export async function crmDeleteDealItem(input: { locale: string; id: string; dealId: string }): Promise<{ ok: boolean; error?: string }> {
+  const c = await ctx();
+  if (!c.ok) return { ok: false, error: c.error };
+  if (!canWrite(c.ws.role)) return { ok: false, error: 'readonly' };
+  const { error } = await c.supabase.from('crm_deal_items').delete().eq('id', input.id).eq('workspace_id', c.ws.workspaceId);
+  if (error) return { ok: false, error: 'failed' };
+  await recomputeDealValue(c.supabase, c.ws.workspaceId, input.dealId);
+  revalidatePath(`/${input.locale}/dashboard/crm/deals/${input.dealId}`);
+  return { ok: true };
+}
+
+// ── Notifications (reminders) ────────────────────────────────────────────────
+export async function crmMarkNotificationsRead(input: { locale: string; ids?: string[] }): Promise<{ ok: boolean }> {
+  const c = await ctx();
+  if (!c.ok) return { ok: false };
+  let q = c.supabase.from('crm_notifications').update({ read_at: new Date().toISOString() }).eq('workspace_id', c.ws.workspaceId).is('read_at', null);
+  if (input.ids?.length) q = q.in('id', input.ids);
+  await q;
+  rev(input.locale);
+  return { ok: true };
+}
+
+// ── Merge two contacts into one ──────────────────────────────────────────────
+export async function crmMergeContacts(input: { locale: string; keepId: string; mergeId: string }): Promise<{ ok: boolean; error?: string }> {
+  const c = await ctx();
+  if (!c.ok) return { ok: false, error: c.error };
+  if (!canWrite(c.ws.role)) return { ok: false, error: 'readonly' };
+  if (input.keepId === input.mergeId) return { ok: false, error: 'invalid' };
+  const ws = c.ws.workspaceId;
+  // Reassign everything that pointed at the merged contact, then delete it.
+  for (const tbl of ['crm_deals', 'crm_activities', 'crm_tasks']) {
+    await c.supabase.from(tbl).update({ contact_id: input.keepId }).eq('contact_id', input.mergeId).eq('workspace_id', ws);
+  }
+  const { error } = await c.supabase.from('crm_contacts').delete().eq('id', input.mergeId).eq('workspace_id', ws);
+  if (error) return { ok: false, error: 'failed' };
+  await rescoreContact(c.supabase, ws, input.keepId).catch(() => {});
+  revalidatePath(`/${input.locale}/dashboard/crm`);
+  revalidatePath(`/${input.locale}/dashboard/crm/${input.keepId}`);
+  return { ok: true };
+}
+
 // ── Saved views (named filter presets shown as tabs on the boards) ───────────
 export type SavedView = { id: string; name: string; scope: string; filters: Record<string, unknown> };
 
