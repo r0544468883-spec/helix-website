@@ -57,17 +57,27 @@ export default function CrmPipelineBoard({
   const [addingStage, setAddingStage] = useState(false);
   const [moveCard, setMoveCard] = useState<string | null>(null);
   const [q, setQ] = useState('');
+  const [src, setSrc] = useState('');
+  const [sort, setSort] = useState<'recent' | 'value' | 'name'>('recent');
+
+  const sources = useMemo(() => Array.from(new Set(deals.map((d) => d.source).filter(Boolean))) as string[], [deals]);
 
   const byStage = useMemo(() => {
     const needle = q.trim().toLowerCase();
     const m = new Map<string, BoardDeal[]>();
     for (const s of stages) m.set(s.id, []);
     for (const d of deals) {
+      if (src && d.source !== src) continue;
       if (needle && !`${d.contactName} ${d.source ?? ''} ${d.title} ${d.value}`.toLowerCase().includes(needle)) continue;
       if (d.stageId && m.has(d.stageId)) m.get(d.stageId)!.push(d);
     }
+    if (sort !== 'recent') {
+      for (const list of m.values()) {
+        list.sort((a, b) => (sort === 'value' ? b.value - a.value : a.contactName.localeCompare(b.contactName, 'he')));
+      }
+    }
     return m;
-  }, [stages, deals, q]);
+  }, [stages, deals, q, src, sort]);
 
   function doMove(dealId: string, stageId: string) {
     const d = deals.find((x) => x.id === dealId);
@@ -111,6 +121,26 @@ export default function CrmPipelineBoard({
             </Link>
           </div>
         </div>
+      </div>
+
+      {/* Filter + sort bar */}
+      <div className="px-4 md:px-8 pb-3 flex items-center gap-2 flex-wrap">
+        <select value={src} onChange={(e) => setSrc(e.target.value)} aria-label={he ? 'סינון לפי מקור' : 'Filter by source'}
+          className="rounded-xl border border-border bg-surface px-3 py-2 text-[13px] text-ink-secondary focus:outline-none focus:border-brand/50">
+          <option value="">{he ? 'כל המקורות' : 'All sources'}</option>
+          {sources.map((s) => <option key={s} value={s}>{s}</option>)}
+        </select>
+        <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} aria-label={he ? 'מיון' : 'Sort'}
+          className="rounded-xl border border-border bg-surface px-3 py-2 text-[13px] text-ink-secondary focus:outline-none focus:border-brand/50">
+          <option value="recent">{he ? 'מיון: אחרונים' : 'Sort: recent'}</option>
+          <option value="value">{he ? 'מיון: שווי גבוה' : 'Sort: value'}</option>
+          <option value="name">{he ? 'מיון: שם' : 'Sort: name'}</option>
+        </select>
+        {(src || q) && (
+          <button onClick={() => { setSrc(''); setQ(''); }} className="text-[13px] text-brand-ink font-semibold">
+            {he ? 'ניקוי' : 'Clear'}
+          </button>
+        )}
       </div>
 
       {/* The board — one scrollable row of columns. */}
