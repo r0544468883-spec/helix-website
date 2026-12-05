@@ -546,23 +546,85 @@ const DEFAULT_STAGES: { name: string; color: string; is_won: boolean; is_lost: b
 export async function crmEnsureStages(locale: string): Promise<{ ok: boolean }> {
   const c = await ctx();
   if (!c.ok) return { ok: false };
-  const { count } = await c.supabase.from('crm_stages').select('id', { count: 'exact', head: true }).eq('workspace_id', c.ws.workspaceId);
-  if ((count ?? 0) > 0) return { ok: true };
-  if (!canWrite(c.ws.role)) return { ok: false };
-  await c.supabase.from('crm_stages').insert(
-    DEFAULT_STAGES.map((s, i) => ({ workspace_id: c.ws.workspaceId, name: s.name, color: s.color, position: i, is_won: s.is_won, is_lost: s.is_lost, legacy_key: s.legacy_key })),
-  );
-  // Map any existing deals to their stage by legacy key, rest to the first column.
-  const { data: stages } = await c.supabase.from('crm_stages').select('id, legacy_key, position').eq('workspace_id', c.ws.workspaceId).order('position');
-  if (stages?.length) {
-    const byKey = new Map((stages as { id: string; legacy_key: string | null }[]).map((s) => [s.legacy_key, s.id]));
-    const first = (stages[0] as { id: string }).id;
-    const { data: deals } = await c.supabase.from('crm_deals').select('id, stage').eq('workspace_id', c.ws.workspaceId).is('stage_id', null);
-    await Promise.all(((deals ?? []) as { id: string; stage: string }[]).map((d) =>
-      c.supabase.from('crm_deals').update({ stage_id: byKey.get(d.stage) ?? first }).eq('id', d.id).eq('workspace_id', c.ws.workspaceId),
-    ));
+  if (!canWrite(c.ws.role)) {
+    const { count } = await c.supabase.from('crm_stages').select('id', { count: 'exact', head: true }).eq('workspace_id', c.ws.workspaceId);
+    return { ok: (count ?? 0) > 0 };
+  }
+  // 1) a default pipeline must exist
+  const { data: pipe } = await c.supabase.from('crm_pipelines').select('id')
+    .eq('workspace_id', c.ws.workspaceId).order('is_default', { ascending: false }).order('position').limit(1).maybeSingle();
+  let pipelineId = pipe?.id as string | undefined;
+  if (!pipelineId) {
+    const { data: created } = await c.supabase.from('crm_pipelines')
+      .insert({ workspace_id: c.ws.workspaceId, name: 'תהליך מכירה', position: 0, is_default: true }).select('id').single();
+    pipelineId = created?.id as string | undefined;
+  }
+  if (!pipelineId) return { ok: false };
+  // 2) stages under that pipeline
+  const { count: stageCount } = await c.supabase.from('crm_stages').select('id', { count: 'exact', head: true })
+    .eq('workspace_id', c.ws.workspaceId).eq('pipeline_id', pipelineId);
+  if ((stageCount ?? 0) === 0) {
+    await c.supabase.from('crm_stages').insert(
+      DEFAULT_STAGES.map((s, i) => ({ workspace_id: c.ws.workspaceId, pipeline_id: pipelineId, name: s.name, color: s.color, position: i, is_won: s.is_won, is_lost: s.is_lost, legacy_key: s.legacy_key })),
+    );
+    const { data: stages } = await c.supabase.from('crm_stages').select('id, legacy_key, position').eq('workspace_id', c.ws.workspaceId).eq('pipeline_id', pipelineId).order('position');
+    if (stages?.length) {
+      const byKey = new Map((stages as { id: string; legacy_key: string | null }[]).map((s) => [s.legacy_key, s.id]));
+      const first = (stages[0] as { id: string }).id;
+      const { data: deals } = await c.supabase.from('crm_deals').select('id, stage').eq('workspace_id', c.ws.workspaceId).is('stage_id', null);
+      await Promise.all(((deals ?? []) as { id: string; stage: string }[]).map((d) =>
+        c.supabase.from('crm_deals').update({ stage_id: byKey.get(d.stage) ?? first }).eq('id', d.id).eq('workspace_id', c.ws.workspaceId),
+      ));
+    }
   }
   revalidatePath(`/${locale}/dashboard/crm/board`);
+  return { ok: true };
+}
+
+// ── Pipelines (multiple sales processes) ─────────────────────────────────────
+export type Pipeline = { id: string; name: string; is_default: boolean; position: number };
+
+export async function crmCreatePipeline(input: { locale: string; name: string }): Promise<{ ok: true; id: string } | { ok: false; error: string; message?: string }> {
+  const c = await ctx();
+  if (!c.ok) return { ok: false, error: c.error };
+  if (!canWrite(c.ws.role)) return readonlyRefusal(input.locale);
+  const name = input.name?.trim();
+  if (!name) return { ok: false, error: 'invalid' };
+  const { data: last } = await c.supabase.from('crm_pipelines').select('position').eq('workspace_id', c.ws.workspaceId).order('position', { ascending: false }).limit(1).maybeSingle();
+  const position = ((last?.position as number | undefined) ?? -1) + 1;
+  const { data: pipe, error } = await c.supabase.from('crm_pipelines')
+    .insert({ workspace_id: c.ws.workspaceId, name, position, is_default: false }).select('id').single();
+  if (error || !pipe) return { ok: false, error: 'failed' };
+  const pid = pipe.id as string;
+  // A new pipeline starts with the default stage set.
+  await c.supabase.from('crm_stages').insert(
+    DEFAULT_STAGES.map((s, i) => ({ workspace_id: c.ws.workspaceId, pipeline_id: pid, name: s.name, color: s.color, position: i, is_won: s.is_won, is_lost: s.is_lost, legacy_key: s.legacy_key })),
+  );
+  revalidatePath(`/${input.locale}/dashboard/crm/board`);
+  return { ok: true, id: pid };
+}
+
+export async function crmRenamePipeline(input: { locale: string; id: string; name: string }): Promise<{ ok: boolean; error?: string }> {
+  const c = await ctx();
+  if (!c.ok) return { ok: false, error: c.error };
+  if (!canWrite(c.ws.role)) return { ok: false, error: 'readonly' };
+  const name = input.name?.trim();
+  if (!name) return { ok: false, error: 'invalid' };
+  const { error } = await c.supabase.from('crm_pipelines').update({ name }).eq('id', input.id).eq('workspace_id', c.ws.workspaceId);
+  if (error) return { ok: false, error: 'failed' };
+  revalidatePath(`/${input.locale}/dashboard/crm/board`);
+  return { ok: true };
+}
+
+export async function crmDeletePipeline(input: { locale: string; id: string }): Promise<{ ok: boolean; error?: string }> {
+  const c = await ctx();
+  if (!c.ok) return { ok: false, error: c.error };
+  if (!isAdminRole(c.ws.role)) return { ok: false, error: 'forbidden' };
+  const { count } = await c.supabase.from('crm_pipelines').select('id', { count: 'exact', head: true }).eq('workspace_id', c.ws.workspaceId);
+  if ((count ?? 0) <= 1) return { ok: false, error: 'last' };
+  const { error } = await c.supabase.from('crm_pipelines').delete().eq('id', input.id).eq('workspace_id', c.ws.workspaceId);
+  if (error) return { ok: false, error: 'failed' };
+  revalidatePath(`/${input.locale}/dashboard/crm/board`);
   return { ok: true };
 }
 
@@ -614,17 +676,20 @@ export async function crmDeleteSavedView(input: { locale: string; id: string }):
   return { ok: true };
 }
 
-export async function crmCreateStage(input: { locale: string; name: string; color?: string }): Promise<{ ok: true; stage: PipelineStage } | { ok: false; error: string; message?: string }> {
+export async function crmCreateStage(input: { locale: string; name: string; color?: string; pipelineId?: string }): Promise<{ ok: true; stage: PipelineStage } | { ok: false; error: string; message?: string }> {
   const c = await ctx();
   if (!c.ok) return { ok: false, error: c.error };
   if (!canWrite(c.ws.role)) return readonlyRefusal(input.locale);
   const name = input.name?.trim();
   if (!name) return { ok: false, error: 'invalid' };
-  const { data: last } = await c.supabase.from('crm_stages').select('position')
-    .eq('workspace_id', c.ws.workspaceId).order('position', { ascending: false }).limit(1).maybeSingle();
+  // Position is scoped to the pipeline the stage belongs to (so each board counts
+  // its own columns from 0).
+  let q = c.supabase.from('crm_stages').select('position').eq('workspace_id', c.ws.workspaceId);
+  if (input.pipelineId) q = q.eq('pipeline_id', input.pipelineId);
+  const { data: last } = await q.order('position', { ascending: false }).limit(1).maybeSingle();
   const position = ((last?.position as number | undefined) ?? -1) + 1;
   const { data, error } = await c.supabase.from('crm_stages').insert({
-    workspace_id: c.ws.workspaceId, name, color: input.color || '#94A3B8', position,
+    workspace_id: c.ws.workspaceId, pipeline_id: input.pipelineId ?? null, name, color: input.color || '#94A3B8', position,
   }).select('id, name, color, position, is_won, is_lost').single();
   if (error || !data) return { ok: false, error: 'failed' };
   revalidatePath(`/${input.locale}/dashboard/crm/board`);

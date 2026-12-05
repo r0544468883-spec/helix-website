@@ -8,12 +8,14 @@ import CrmPipelineBoard, { type BoardStage, type BoardDeal } from '@/components/
 export const dynamic = 'force-dynamic';
 
 type Params = Promise<{ locale: string }>;
+type Search = Promise<{ pipeline?: string }>;
 
 // The opportunities board (HubSpot-style): a column per editable pipeline stage,
 // each with a count + value sum; deal cards show the contact, source, value and
 // a row of activity counts. This is the CRM's primary working surface.
-export default async function CrmBoardPage({ params }: { params: Params }) {
+export default async function CrmBoardPage({ params, searchParams }: { params: Params; searchParams: Search }) {
   const { locale } = await params;
+  const { pipeline: pipeParam } = await searchParams;
   const t = getDict(locale).crm;
   const supabase = await createClient();
 
@@ -25,11 +27,18 @@ export default async function CrmBoardPage({ params }: { params: Params }) {
   }
   const readOnly = !canWrite(ws.role);
 
-  // Make sure the workspace has a pipeline (seeds the seven defaults on first visit).
+  // Make sure the workspace has a pipeline + stages (seeds defaults on first visit).
   await crmEnsureStages(locale).catch(() => {});
 
+  const { data: pipesData } = await supabase.from('crm_pipelines').select('id, name, is_default, position').eq('workspace_id', ws.workspaceId).order('position');
+  const pipelines = (pipesData ?? []) as { id: string; name: string; is_default: boolean; position: number }[];
+  const activePipelineId = (pipeParam && pipelines.some((p) => p.id === pipeParam)) ? pipeParam
+    : (pipelines.find((p) => p.is_default)?.id ?? pipelines[0]?.id ?? null);
+
+  let stagesQuery = supabase.from('crm_stages').select('id, name, color, position, is_won, is_lost').eq('workspace_id', ws.workspaceId);
+  if (activePipelineId) stagesQuery = stagesQuery.eq('pipeline_id', activePipelineId);
   const [{ data: stagesData }, { data: dealsData }, { data: viewsData }] = await Promise.all([
-    supabase.from('crm_stages').select('id, name, color, position, is_won, is_lost').eq('workspace_id', ws.workspaceId).order('position', { ascending: true }),
+    stagesQuery.order('position', { ascending: true }),
     supabase.from('crm_deals').select('id, title, value, currency, stage_id, contact_id, crm_contacts(full_name, source, score)').eq('workspace_id', ws.workspaceId).order('created_at', { ascending: false }).limit(400),
     supabase.from('crm_saved_views').select('id, name, filters').eq('workspace_id', ws.workspaceId).eq('scope', 'board').order('position'),
   ]);
@@ -70,6 +79,7 @@ export default async function CrmBoardPage({ params }: { params: Params }) {
   });
 
   return (
-    <CrmPipelineBoard locale={locale} stages={stages} deals={deals} readOnly={readOnly} views={views} />
+    <CrmPipelineBoard locale={locale} stages={stages} deals={deals} readOnly={readOnly} views={views}
+      pipelines={pipelines} activePipelineId={activePipelineId} />
   );
 }

@@ -9,10 +9,11 @@ import {
 } from 'lucide-react';
 import {
   crmMoveDealToStage, crmCreateStage, crmUpdateStage, crmDeleteStage, crmCreateDeal,
-  crmCreateSavedView, crmDeleteSavedView,
+  crmCreateSavedView, crmDeleteSavedView, crmCreatePipeline,
 } from '@/app/crm-actions';
 
 export type SavedViewItem = { id: string; name: string; filters: Record<string, unknown> };
+export type PipelineItem = { id: string; name: string; is_default: boolean; position: number };
 
 export type BoardStage = { id: string; name: string; color: string; position: number; is_won: boolean; is_lost: boolean };
 export type BoardDeal = {
@@ -41,9 +42,10 @@ function tint(hex: string, alpha: number) {
 }
 
 export default function CrmPipelineBoard({
-  locale, stages: initialStages, deals: initialDeals, readOnly, views = [],
+  locale, stages: initialStages, deals: initialDeals, readOnly, views = [], pipelines = [], activePipelineId = null,
 }: {
   locale: string; stages: BoardStage[]; deals: BoardDeal[]; readOnly: boolean; views?: SavedViewItem[];
+  pipelines?: PipelineItem[]; activePipelineId?: string | null;
 }) {
   const router = useRouter();
   const he = locale !== 'en';
@@ -66,6 +68,18 @@ export default function CrmPipelineBoard({
   const [savingView, setSavingView] = useState(false);
   const [viewName, setViewName] = useState('');
   const [, startViewTx] = useTransition();
+  const [newPipe, setNewPipe] = useState(false);
+  const [pipeName, setPipeName] = useState('');
+
+  function switchPipeline(id: string) { router.push(`${base}/crm/board?pipeline=${id}`); }
+  function createPipeline() {
+    const name = pipeName.trim(); if (!name) return;
+    startViewTx(async () => {
+      const r = await crmCreatePipeline({ locale, name });
+      setPipeName(''); setNewPipe(false);
+      if ('ok' in r && r.ok) router.push(`${base}/crm/board?pipeline=${r.id}`);
+    });
+  }
 
   function applyView(v: SavedViewItem) {
     const f = (v.filters ?? {}) as { q?: string; src?: string; sort?: string };
@@ -126,9 +140,24 @@ export default function CrmPipelineBoard({
         <div className="flex items-end justify-between gap-4 flex-wrap">
           <div>
             <h1 className="font-display text-[26px] md:text-[30px] font-extrabold tracking-tight"><span className="plug-gradient-text">{T.title}</span></h1>
-            <p className="text-[13.5px] text-ink-secondary mt-1">
-              {deals.length} {T.deals} · <span className="font-semibold text-ink">{money(totalValue, 'ILS')}</span>
-            </p>
+            <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+              {pipelines.length > 0 && (
+                <select value={activePipelineId ?? ''} onChange={(e) => { if (e.target.value === '__new__') setNewPipe(true); else switchPipeline(e.target.value); }}
+                  className="rounded-lg border border-border bg-surface px-3 py-1.5 text-[13px] font-bold text-ink focus:outline-none focus:border-brand/50">
+                  {pipelines.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                  {!readOnly && <option value="__new__">＋ {he ? 'תהליך חדש' : 'New pipeline'}</option>}
+                </select>
+              )}
+              {newPipe && !readOnly && (
+                <span className="inline-flex items-center gap-1">
+                  <input autoFocus value={pipeName} onChange={(e) => setPipeName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && createPipeline()}
+                    placeholder={he ? 'שם התהליך' : 'Pipeline name'} dir="auto" className="rounded-lg border border-border bg-surface px-2.5 py-1.5 text-[13px] w-[130px]" />
+                  <button onClick={createPipeline} className="cpb-tab cpb-tab-on"><Check size={13} /></button>
+                  <button onClick={() => setNewPipe(false)} className="cpb-tab"><X size={13} /></button>
+                </span>
+              )}
+              <span className="text-[13px] text-ink-secondary">{deals.length} {T.deals} · <span className="font-semibold text-ink">{money(totalValue, 'ILS')}</span></span>
+            </div>
           </div>
           <div className="flex items-center gap-2">
             <div className="relative">
@@ -286,7 +315,7 @@ export default function CrmPipelineBoard({
         {!readOnly && (
           <div className="cpb-addcol">
             {addingStage ? (
-              <AddStage locale={locale} he={he} T={T} onClose={() => setAddingStage(false)}
+              <AddStage locale={locale} he={he} T={T} pipelineId={activePipelineId} onClose={() => setAddingStage(false)}
                 onAdded={(s) => { setStages((st) => [...st, s]); setAddingStage(false); }} />
             ) : (
               <button className="cpb-addcol-btn" onClick={() => setAddingStage(true)}>
@@ -338,15 +367,15 @@ function StageMenu({ locale, stage, stages, he, T, onClose, onLocal, onRemoved }
 }
 
 // ── Add a new column ─────────────────────────────────────────────────────────
-function AddStage({ locale, he, T, onClose, onAdded }: {
-  locale: string; he: boolean; T: Record<string, string>; onClose: () => void; onAdded: (s: BoardStage) => void;
+function AddStage({ locale, he, T, pipelineId, onClose, onAdded }: {
+  locale: string; he: boolean; T: Record<string, string>; pipelineId: string | null; onClose: () => void; onAdded: (s: BoardStage) => void;
 }) {
   const [name, setName] = useState('');
   const [color, setColor] = useState(PALETTE[4]);
   const [pending, start] = useTransition();
   function submit() {
     const n = name.trim(); if (!n) return;
-    start(async () => { const r = await crmCreateStage({ locale, name: n, color }); if ('ok' in r && r.ok) onAdded(r.stage); });
+    start(async () => { const r = await crmCreateStage({ locale, name: n, color, pipelineId: pipelineId ?? undefined }); if ('ok' in r && r.ok) onAdded(r.stage); });
   }
   return (
     <div className="cpb-col">
