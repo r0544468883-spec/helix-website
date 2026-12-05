@@ -461,17 +461,33 @@ function isDealValue(v: unknown): v is number {
   return typeof v === 'number' && Number.isFinite(v) && v >= 0;
 }
 
-export async function crmCreateDeal(input: { locale: string; title: string; value?: number; contact_id?: string; company_id?: string; stage?: string }) {
+export async function crmCreateDeal(input: { locale: string; title: string; value?: number; contact_id?: string; company_id?: string; stage?: string; stage_id?: string }) {
   const c = await ctx();
   if (!c.ok) return { error: c.error };
   if (!canWrite(c.ws.role)) return readonlyRefusal(input.locale);
   if (!input.title?.trim()) return { error: 'invalid' };
   if (input.value !== undefined && !isDealValue(input.value)) return { error: 'invalid' };
   if (input.stage !== undefined && !(DEAL_STAGES as readonly string[]).includes(input.stage)) return { error: 'invalid' };
-  const { error } = await c.supabase.from('crm_deals').insert({
+  // If a board stage is given, derive the legacy text + status from it so scoring
+  // and the board agree. The stage must belong to this workspace.
+  let stageText = input.stage || 'lead';
+  let status = 'open';
+  let stage_id: string | null = null;
+  if (input.stage_id) {
+    const { data: st } = await c.supabase.from('crm_stages').select('is_won, is_lost, legacy_key')
+      .eq('id', input.stage_id).eq('workspace_id', c.ws.workspaceId).maybeSingle();
+    if (st) {
+      stage_id = input.stage_id;
+      status = st.is_won ? 'won' : st.is_lost ? 'lost' : 'open';
+      const legacy = st.legacy_key as string | null;
+      stageText = legacy && (DEAL_STAGES as readonly string[]).includes(legacy) ? legacy : status === 'won' ? 'won' : status === 'lost' ? 'lost' : 'lead';
+    }
+  }
+  const { data: created, error } = await c.supabase.from('crm_deals').insert({
     owner_id: c.user.id, workspace_id: c.ws.workspaceId, title: input.title.trim(),
-    value: input.value ?? 0, contact_id: input.contact_id || null, company_id: input.company_id || null, stage: input.stage || 'lead',
-  });
+    value: input.value ?? 0, contact_id: input.contact_id || null, company_id: input.company_id || null,
+    stage: stageText, status, stage_id,
+  }).select('id').single();
   if (error) return { error: 'failed' };
   // An open deal is worth 20 points to its person, so the person rescores now.
   if (input.contact_id) {
@@ -484,7 +500,7 @@ export async function crmCreateDeal(input: { locale: string; title: string; valu
     } catch { /* never fail the deal create */ }
   }
   rev(input.locale);
-  return { ok: true };
+  return { ok: true, id: created.id as string };
 }
 
 export async function crmMoveDeal(dealId: string, stage: string, locale: string) {
@@ -507,6 +523,137 @@ export async function crmMoveDeal(dealId: string, stage: string, locale: string)
     } catch { /* never fail the move */ }
   }
   rev(locale);
+  return { ok: true };
+}
+
+// ── Editable pipeline stages (the opportunities board columns) ───────────────
+export type PipelineStage = { id: string; name: string; color: string; position: number; is_won: boolean; is_lost: boolean };
+
+// The seven defaults a fresh workspace starts with (same as migration v23, so a
+// workspace created after the migration still gets a pipeline on first board load).
+const DEFAULT_STAGES: { name: string; color: string; is_won: boolean; is_lost: boolean; legacy_key: string }[] = [
+  { name: 'לידים חדשים', color: '#F43F5E', is_won: false, is_lost: false, legacy_key: 'lead' },
+  { name: 'בטיפול', color: '#F59E0B', is_won: false, is_lost: false, legacy_key: 'qualified' },
+  { name: 'פגישה', color: '#38BDF8', is_won: false, is_lost: false, legacy_key: 'meeting' },
+  { name: 'הצעת מחיר', color: '#7C3AED', is_won: false, is_lost: false, legacy_key: 'proposal' },
+  { name: 'משא ומתן', color: '#FB923C', is_won: false, is_lost: false, legacy_key: 'negotiation' },
+  { name: 'נסגר בהצלחה', color: '#10B981', is_won: true, is_lost: false, legacy_key: 'won' },
+  { name: 'אבוד', color: '#94A3B8', is_won: false, is_lost: true, legacy_key: 'lost' },
+];
+
+// Seed the defaults if the workspace has none yet (idempotent). Called by the
+// board page so a brand-new workspace always has columns to work with.
+export async function crmEnsureStages(locale: string): Promise<{ ok: boolean }> {
+  const c = await ctx();
+  if (!c.ok) return { ok: false };
+  const { count } = await c.supabase.from('crm_stages').select('id', { count: 'exact', head: true }).eq('workspace_id', c.ws.workspaceId);
+  if ((count ?? 0) > 0) return { ok: true };
+  if (!canWrite(c.ws.role)) return { ok: false };
+  await c.supabase.from('crm_stages').insert(
+    DEFAULT_STAGES.map((s, i) => ({ workspace_id: c.ws.workspaceId, name: s.name, color: s.color, position: i, is_won: s.is_won, is_lost: s.is_lost, legacy_key: s.legacy_key })),
+  );
+  // Map any existing deals to their stage by legacy key, rest to the first column.
+  const { data: stages } = await c.supabase.from('crm_stages').select('id, legacy_key, position').eq('workspace_id', c.ws.workspaceId).order('position');
+  if (stages?.length) {
+    const byKey = new Map((stages as { id: string; legacy_key: string | null }[]).map((s) => [s.legacy_key, s.id]));
+    const first = (stages[0] as { id: string }).id;
+    const { data: deals } = await c.supabase.from('crm_deals').select('id, stage').eq('workspace_id', c.ws.workspaceId).is('stage_id', null);
+    await Promise.all(((deals ?? []) as { id: string; stage: string }[]).map((d) =>
+      c.supabase.from('crm_deals').update({ stage_id: byKey.get(d.stage) ?? first }).eq('id', d.id).eq('workspace_id', c.ws.workspaceId),
+    ));
+  }
+  revalidatePath(`/${locale}/dashboard/crm/board`);
+  return { ok: true };
+}
+
+export async function crmCreateStage(input: { locale: string; name: string; color?: string }): Promise<{ ok: true; stage: PipelineStage } | { ok: false; error: string; message?: string }> {
+  const c = await ctx();
+  if (!c.ok) return { ok: false, error: c.error };
+  if (!canWrite(c.ws.role)) return readonlyRefusal(input.locale);
+  const name = input.name?.trim();
+  if (!name) return { ok: false, error: 'invalid' };
+  const { data: last } = await c.supabase.from('crm_stages').select('position')
+    .eq('workspace_id', c.ws.workspaceId).order('position', { ascending: false }).limit(1).maybeSingle();
+  const position = ((last?.position as number | undefined) ?? -1) + 1;
+  const { data, error } = await c.supabase.from('crm_stages').insert({
+    workspace_id: c.ws.workspaceId, name, color: input.color || '#94A3B8', position,
+  }).select('id, name, color, position, is_won, is_lost').single();
+  if (error || !data) return { ok: false, error: 'failed' };
+  revalidatePath(`/${input.locale}/dashboard/crm/board`);
+  return { ok: true, stage: data as PipelineStage };
+}
+
+export async function crmUpdateStage(input: { locale: string; id: string; name?: string; color?: string; is_won?: boolean; is_lost?: boolean }): Promise<{ ok: true } | { ok: false; error: string; message?: string }> {
+  const c = await ctx();
+  if (!c.ok) return { ok: false, error: c.error };
+  if (!canWrite(c.ws.role)) return readonlyRefusal(input.locale);
+  const patch: Record<string, unknown> = {};
+  if (input.name !== undefined) { const n = input.name.trim(); if (!n) return { ok: false, error: 'invalid' }; patch.name = n; }
+  if (input.color !== undefined) patch.color = input.color;
+  if (input.is_won !== undefined) patch.is_won = input.is_won;
+  if (input.is_lost !== undefined) patch.is_lost = input.is_lost;
+  if (!Object.keys(patch).length) return { ok: true };
+  const { error } = await c.supabase.from('crm_stages').update(patch)
+    .eq('id', input.id).eq('workspace_id', c.ws.workspaceId);
+  if (error) return { ok: false, error: 'failed' };
+  revalidatePath(`/${input.locale}/dashboard/crm/board`);
+  return { ok: true };
+}
+
+export async function crmReorderStages(input: { locale: string; orderedIds: string[] }): Promise<{ ok: boolean; error?: string }> {
+  const c = await ctx();
+  if (!c.ok) return { ok: false, error: c.error };
+  if (!canWrite(c.ws.role)) return { ok: false, error: 'readonly' };
+  await Promise.all(input.orderedIds.map((id, i) =>
+    c.supabase.from('crm_stages').update({ position: i }).eq('id', id).eq('workspace_id', c.ws.workspaceId),
+  ));
+  revalidatePath(`/${input.locale}/dashboard/crm/board`);
+  return { ok: true };
+}
+
+export async function crmDeleteStage(input: { locale: string; id: string; moveToId?: string }): Promise<{ ok: true } | { ok: false; error: string; message?: string }> {
+  const c = await ctx();
+  if (!c.ok) return { ok: false, error: c.error };
+  if (!isAdminRole(c.ws.role)) return adminRefusal(input.locale);
+  // Never orphan deals: move them to another stage first (given, else the first remaining).
+  let target = input.moveToId;
+  if (!target) {
+    const { data: first } = await c.supabase.from('crm_stages').select('id')
+      .eq('workspace_id', c.ws.workspaceId).neq('id', input.id).order('position').limit(1).maybeSingle();
+    target = first?.id as string | undefined;
+  }
+  if (target) {
+    await c.supabase.from('crm_deals').update({ stage_id: target }).eq('stage_id', input.id).eq('workspace_id', c.ws.workspaceId);
+  }
+  const { error } = await c.supabase.from('crm_stages').delete().eq('id', input.id).eq('workspace_id', c.ws.workspaceId);
+  if (error) return { ok: false, error: 'failed' };
+  revalidatePath(`/${input.locale}/dashboard/crm/board`);
+  return { ok: true };
+}
+
+// Move a deal to a stage by id. The stage carries won/lost, so the legacy text
+// `stage` + `status` are kept in sync (scoring still reads them).
+export async function crmMoveDealToStage(input: { locale: string; dealId: string; stageId: string }): Promise<{ ok: boolean; error?: string; message?: string }> {
+  const c = await ctx();
+  if (!c.ok) return { ok: false, error: c.error };
+  if (!canWrite(c.ws.role)) return readonlyRefusal(input.locale);
+  const { data: stage } = await c.supabase.from('crm_stages').select('is_won, is_lost, legacy_key')
+    .eq('id', input.stageId).eq('workspace_id', c.ws.workspaceId).maybeSingle();
+  if (!stage) return { ok: false, error: 'invalid' };
+  const status = stage.is_won ? 'won' : stage.is_lost ? 'lost' : 'open';
+  const legacy = stage.legacy_key as string | null;
+  const stageText = legacy && (DEAL_STAGES as readonly string[]).includes(legacy)
+    ? legacy : status === 'won' ? 'won' : status === 'lost' ? 'lost' : 'lead';
+  const { data: moved, error } = await c.supabase.from('crm_deals')
+    .update({ stage_id: input.stageId, stage: stageText, status })
+    .eq('id', input.dealId).eq('workspace_id', c.ws.workspaceId).select('contact_id').maybeSingle();
+  if (error) return { ok: false, error: 'failed' };
+  if (moved?.contact_id) {
+    await rescoreContact(c.supabase, c.ws.workspaceId, moved.contact_id as string);
+    try { const db = createAdminClient(); if (db) await runAutomationsForContact(db, c.ws.workspaceId, 'deal.stage_changed', moved.contact_id as string); } catch { /* never fail the move */ }
+  }
+  revalidatePath(`/${input.locale}/dashboard/crm/board`);
+  rev(input.locale);
   return { ok: true };
 }
 
