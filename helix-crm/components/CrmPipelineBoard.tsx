@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
   Phone, MessageCircle, Mail, CheckSquare, CalendarDays, StickyNote,
-  Plus, MoreHorizontal, X, Check, GripVertical, ArrowLeftRight, Building2,
+  Plus, MoreHorizontal, X, Check, GripVertical, ArrowLeftRight, Building2, Search,
 } from 'lucide-react';
 import {
   crmMoveDealToStage, crmCreateStage, crmUpdateStage, crmDeleteStage, crmCreateDeal,
@@ -56,13 +56,18 @@ export default function CrmPipelineBoard({
   const [menuStage, setMenuStage] = useState<string | null>(null);
   const [addingStage, setAddingStage] = useState(false);
   const [moveCard, setMoveCard] = useState<string | null>(null);
+  const [q, setQ] = useState('');
 
   const byStage = useMemo(() => {
+    const needle = q.trim().toLowerCase();
     const m = new Map<string, BoardDeal[]>();
     for (const s of stages) m.set(s.id, []);
-    for (const d of deals) { if (d.stageId && m.has(d.stageId)) m.get(d.stageId)!.push(d); }
+    for (const d of deals) {
+      if (needle && !`${d.contactName} ${d.source ?? ''} ${d.title} ${d.value}`.toLowerCase().includes(needle)) continue;
+      if (d.stageId && m.has(d.stageId)) m.get(d.stageId)!.push(d);
+    }
     return m;
-  }, [stages, deals]);
+  }, [stages, deals, q]);
 
   function doMove(dealId: string, stageId: string) {
     const d = deals.find((x) => x.id === dealId);
@@ -91,9 +96,20 @@ export default function CrmPipelineBoard({
               {deals.length} {T.deals} · <span className="font-semibold text-ink">{money(totalValue, 'ILS')}</span>
             </p>
           </div>
-          <Link href={`${base}/crm`} className="inline-flex items-center gap-1.5 rounded-xl border border-border px-3.5 py-2.5 text-[14px] font-semibold text-ink-secondary hover:text-ink hover:border-brand/40 transition">
-            <ArrowLeftRight size={15} aria-hidden /> {he ? 'רשימת אנשי קשר' : 'Contacts list'}
-          </Link>
+          <div className="flex items-center gap-2">
+            <div className="relative">
+              <Search size={15} className="absolute inset-inline-start-3 top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none" style={{ insetInlineStart: 10 }} aria-hidden />
+              <input
+                value={q} onChange={(e) => setQ(e.target.value)}
+                placeholder={he ? 'חיפוש…' : 'Search…'} aria-label={he ? 'חיפוש הזדמנויות' : 'Search opportunities'}
+                className="rounded-xl border border-border bg-surface ps-8 pe-3 py-2.5 text-[14px] w-[160px] focus:w-[220px] focus:outline-none focus:border-brand/50 transition-all"
+                style={{ paddingInlineStart: 30 }}
+              />
+            </div>
+            <Link href={`${base}/crm`} className="inline-flex items-center gap-1.5 rounded-xl border border-border px-3.5 py-2.5 text-[14px] font-semibold text-ink-secondary hover:text-ink hover:border-brand/40 transition">
+              <ArrowLeftRight size={15} aria-hidden /> {he ? 'רשימת אנשי קשר' : 'Contacts list'}
+            </Link>
+          </div>
         </div>
       </div>
 

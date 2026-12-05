@@ -39,6 +39,7 @@ export default function CrmDashboard({ locale, layout: initial, data, t }: {
   const [layout, setLayout] = useState<WidgetSpec[]>(initial?.length ? initial : DEFAULT_LAYOUT);
   const [edit, setEdit] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [dragI, setDragI] = useState<number | null>(null);
   const [, startTransition] = useTransition();
 
   const NAMES: Record<string, string> = {
@@ -56,6 +57,14 @@ export default function CrmDashboard({ locale, layout: initial, data, t }: {
     if (j < 0 || j >= layout.length) return;
     const next = [...layout];
     [next[i], next[j]] = [next[j], next[i]];
+    apply(next);
+  };
+  // Drag-to-reorder: pull a widget out and drop it at another index.
+  const reorder = (from: number, to: number) => {
+    if (from === to || from < 0 || to < 0) return;
+    const next = [...layout];
+    const [moved] = next.splice(from, 1);
+    next.splice(to, 0, moved);
     apply(next);
   };
   const resize = (i: number, dir: -1 | 1) => {
@@ -182,7 +191,13 @@ export default function CrmDashboard({ locale, layout: initial, data, t }: {
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         {layout.map((w, i) => (
-          <div key={`${w.t}-${i}`} className={`${card} ${SPAN[w.s]} col-span-2 ${edit ? 'border-dashed' : 'glow-hover rise'}`}
+          <div key={`${w.t}-${i}`}
+            draggable={edit}
+            onDragStart={edit ? (e) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(i)); setDragI(i); } : undefined}
+            onDragOver={edit ? (e) => e.preventDefault() : undefined}
+            onDrop={edit ? (e) => { e.preventDefault(); const from = Number(e.dataTransfer.getData('text/plain')); if (!Number.isNaN(from)) reorder(from, i); setDragI(null); } : undefined}
+            onDragEnd={() => setDragI(null)}
+            className={`${card} ${SPAN[w.s]} col-span-2 ${edit ? 'border-dashed cursor-move' : 'glow-hover rise'} ${dragI === i ? 'opacity-50' : ''}`}
             style={edit ? undefined : { ['--d' as string]: `${Math.min(i, 8) * 55}ms` }}>
             {edit && (
               <div className="absolute top-2 end-2 z-10 flex items-center gap-1 bg-soft border border-border rounded-lg p-1">

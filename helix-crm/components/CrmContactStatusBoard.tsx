@@ -3,7 +3,7 @@
 import { useMemo, useOptimistic, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { GripVertical, ArrowLeftRight, Building2 } from 'lucide-react';
+import { GripVertical, ArrowLeftRight, Building2, Search } from 'lucide-react';
 import { crmUpdateContact } from '@/app/crm-actions';
 
 export type BoardContact = {
@@ -42,13 +42,18 @@ export default function CrmContactStatusBoard({
   const [dragId, setDragId] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
   const [moveCard, setMoveCard] = useState<string | null>(null);
+  const [q, setQ] = useState('');
 
   const byStatus = useMemo(() => {
+    const needle = q.trim().toLowerCase();
     const m = new Map<string, BoardContact[]>();
     for (const s of STATUS_COLUMNS) m.set(s.key, []);
-    for (const c of contacts) { const k = m.has(c.status) ? c.status : 'new'; m.get(k)!.push(c); }
+    for (const c of contacts) {
+      if (needle && !`${c.full_name} ${c.company ?? ''} ${c.source ?? ''}`.toLowerCase().includes(needle)) continue;
+      const k = m.has(c.status) ? c.status : 'new'; m.get(k)!.push(c);
+    }
     return m;
-  }, [contacts]);
+  }, [contacts, q]);
 
   // Only show columns that have cards OR are on the main path — keeps empty exit
   // columns from cluttering, but always shows the working pipeline.
@@ -66,8 +71,18 @@ export default function CrmContactStatusBoard({
   }
 
   return (
-    <div className="cpb-scroll pb-4">
+    <div>
       <style>{CSS}</style>
+      <div className="relative mb-3 w-fit">
+        <Search size={15} className="absolute top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none" style={{ insetInlineStart: 10 }} aria-hidden />
+        <input
+          value={q} onChange={(e) => setQ(e.target.value)}
+          placeholder={he ? 'חיפוש ליד…' : 'Search lead…'} aria-label={he ? 'חיפוש לידים' : 'Search leads'}
+          className="rounded-xl border border-border bg-surface pe-3 py-2.5 text-[14px] w-[180px] focus:w-[240px] focus:outline-none focus:border-brand/50 transition-all"
+          style={{ paddingInlineStart: 30 }}
+        />
+      </div>
+      <div className="cpb-scroll pb-4">
       {columns.map((s) => {
         const list = byStatus.get(s.key) ?? [];
         return (
@@ -127,6 +142,7 @@ export default function CrmContactStatusBoard({
           </section>
         );
       })}
+      </div>
     </div>
   );
 }
