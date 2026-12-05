@@ -11,11 +11,12 @@ import CrmContactList, { type ListContact } from '@/components/CrmContactList';
 import CrmWorkspaceSwitcher from '@/components/CrmWorkspaceSwitcher';
 import CrmContactDrawer, { type DrawerContact } from '@/components/CrmContactDrawer';
 import CrmOnboarding from '@/components/CrmOnboarding';
+import CrmContactStatusBoard from '@/components/CrmContactStatusBoard';
 
 export const dynamic = 'force-dynamic';
 
 type Params = Promise<{ locale: string }>;
-type Search = Promise<{ c?: string }>;
+type Search = Promise<{ c?: string; view?: string }>;
 
 // How many contacts the board loads. Above this the list discloses that it is capped.
 const CONTACT_LIMIT = 200;
@@ -44,7 +45,9 @@ function daysAgoInIsrael(iso: string, locale: string): string {
 
 export default async function CrmPage({ params, searchParams }: { params: Params; searchParams: Search }) {
   const { locale } = await params;
-  const { c: openId } = await searchParams;
+  const { c: openId, view } = await searchParams;
+  const boardView = view === 'board';
+  const base = `/${locale}/dashboard`;
   const t = getDict(locale);
   const supabase = await createClient();
 
@@ -249,13 +252,28 @@ export default async function CrmPage({ params, searchParams }: { params: Params
 
       {!readOnly && (contactCount ?? 0) === 0 && <CrmOnboarding locale={locale} base={`/${locale}/dashboard`} />}
 
+      {/* List ↔ Board toggle — the board drags contacts between statuses. */}
+      <div className="flex items-center gap-1 mb-4 bg-muted/40 rounded-xl p-1 w-fit">
+        <a href={`${base}/crm`} className={`px-3.5 py-1.5 rounded-lg text-[13px] font-semibold transition ${!boardView ? 'bg-primary text-primary-foreground shadow-sm' : 'text-ink-secondary hover:text-ink'}`}>{locale === 'en' ? 'List' : 'רשימה'}</a>
+        <a href={`${base}/crm?view=board`} className={`px-3.5 py-1.5 rounded-lg text-[13px] font-semibold transition ${boardView ? 'bg-primary text-primary-foreground shadow-sm' : 'text-ink-secondary hover:text-ink'}`}>{locale === 'en' ? 'Board' : 'לוח'}</a>
+      </div>
+
       <div className="mb-12">
-        <CrmContactList
-          locale={locale}
-          contacts={queue}
-          capped={(contactCount ?? 0) > CONTACT_LIMIT}
-          t={tc}
-        />
+        {boardView ? (
+          <CrmContactStatusBoard
+            locale={locale}
+            base={base}
+            readOnly={readOnly}
+            contacts={contacts.map((c) => ({ id: c.id, full_name: c.full_name, status: c.status, score: c.score, company: c.company ?? null, source: c.source }))}
+          />
+        ) : (
+          <CrmContactList
+            locale={locale}
+            contacts={queue}
+            capped={(contactCount ?? 0) > CONTACT_LIMIT}
+            t={tc}
+          />
+        )}
       </div>
 
       <div>
