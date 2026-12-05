@@ -28,10 +28,12 @@ export default async function CrmBoardPage({ params }: { params: Params }) {
   // Make sure the workspace has a pipeline (seeds the seven defaults on first visit).
   await crmEnsureStages(locale).catch(() => {});
 
-  const [{ data: stagesData }, { data: dealsData }] = await Promise.all([
+  const [{ data: stagesData }, { data: dealsData }, { data: viewsData }] = await Promise.all([
     supabase.from('crm_stages').select('id, name, color, position, is_won, is_lost').eq('workspace_id', ws.workspaceId).order('position', { ascending: true }),
     supabase.from('crm_deals').select('id, title, value, currency, stage_id, contact_id, crm_contacts(full_name, source, score)').eq('workspace_id', ws.workspaceId).order('created_at', { ascending: false }).limit(400),
+    supabase.from('crm_saved_views').select('id, name, filters').eq('workspace_id', ws.workspaceId).eq('scope', 'board').order('position'),
   ]);
+  const views = (viewsData ?? []) as { id: string; name: string; filters: Record<string, unknown> }[];
 
   const stages = (stagesData ?? []) as BoardStage[];
   type DealRow = { id: string; title: string; value: number | null; currency: string | null; stage_id: string | null; contact_id: string | null; crm_contacts: { full_name: string; source: string | null; score: number | null } | { full_name: string; source: string | null; score: number | null }[] | null };
@@ -68,6 +70,6 @@ export default async function CrmBoardPage({ params }: { params: Params }) {
   });
 
   return (
-    <CrmPipelineBoard locale={locale} stages={stages} deals={deals} readOnly={readOnly} />
+    <CrmPipelineBoard locale={locale} stages={stages} deals={deals} readOnly={readOnly} views={views} />
   );
 }

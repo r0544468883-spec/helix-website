@@ -566,6 +566,38 @@ export async function crmEnsureStages(locale: string): Promise<{ ok: boolean }> 
   return { ok: true };
 }
 
+// ── Saved views (named filter presets shown as tabs on the boards) ───────────
+export type SavedView = { id: string; name: string; scope: string; filters: Record<string, unknown> };
+
+export async function crmCreateSavedView(input: { locale: string; scope: string; name: string; filters: Record<string, unknown> }): Promise<{ ok: true; view: SavedView } | { ok: false; error: string; message?: string }> {
+  const c = await ctx();
+  if (!c.ok) return { ok: false, error: c.error };
+  if (!canWrite(c.ws.role)) return readonlyRefusal(input.locale);
+  const name = input.name?.trim();
+  if (!name) return { ok: false, error: 'invalid' };
+  const { data: last } = await c.supabase.from('crm_saved_views').select('position')
+    .eq('workspace_id', c.ws.workspaceId).eq('scope', input.scope).order('position', { ascending: false }).limit(1).maybeSingle();
+  const position = ((last?.position as number | undefined) ?? -1) + 1;
+  const { data, error } = await c.supabase.from('crm_saved_views').insert({
+    workspace_id: c.ws.workspaceId, created_by: c.user.id, scope: input.scope, name, filters: input.filters ?? {}, position,
+  }).select('id, name, scope, filters').single();
+  if (error || !data) return { ok: false, error: 'failed' };
+  revalidatePath(`/${input.locale}/dashboard/crm/board`);
+  revalidatePath(`/${input.locale}/dashboard/crm`);
+  return { ok: true, view: data as SavedView };
+}
+
+export async function crmDeleteSavedView(input: { locale: string; id: string }): Promise<{ ok: boolean; error?: string }> {
+  const c = await ctx();
+  if (!c.ok) return { ok: false, error: c.error };
+  if (!canWrite(c.ws.role)) return { ok: false, error: 'readonly' };
+  const { error } = await c.supabase.from('crm_saved_views').delete().eq('id', input.id).eq('workspace_id', c.ws.workspaceId);
+  if (error) return { ok: false, error: 'failed' };
+  revalidatePath(`/${input.locale}/dashboard/crm/board`);
+  revalidatePath(`/${input.locale}/dashboard/crm`);
+  return { ok: true };
+}
+
 export async function crmCreateStage(input: { locale: string; name: string; color?: string }): Promise<{ ok: true; stage: PipelineStage } | { ok: false; error: string; message?: string }> {
   const c = await ctx();
   if (!c.ok) return { ok: false, error: c.error };

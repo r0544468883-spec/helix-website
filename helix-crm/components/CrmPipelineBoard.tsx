@@ -9,7 +9,10 @@ import {
 } from 'lucide-react';
 import {
   crmMoveDealToStage, crmCreateStage, crmUpdateStage, crmDeleteStage, crmCreateDeal,
+  crmCreateSavedView, crmDeleteSavedView,
 } from '@/app/crm-actions';
+
+export type SavedViewItem = { id: string; name: string; filters: Record<string, unknown> };
 
 export type BoardStage = { id: string; name: string; color: string; position: number; is_won: boolean; is_lost: boolean };
 export type BoardDeal = {
@@ -38,9 +41,9 @@ function tint(hex: string, alpha: number) {
 }
 
 export default function CrmPipelineBoard({
-  locale, stages: initialStages, deals: initialDeals, readOnly,
+  locale, stages: initialStages, deals: initialDeals, readOnly, views = [],
 }: {
-  locale: string; stages: BoardStage[]; deals: BoardDeal[]; readOnly: boolean;
+  locale: string; stages: BoardStage[]; deals: BoardDeal[]; readOnly: boolean; views?: SavedViewItem[];
 }) {
   const router = useRouter();
   const he = locale !== 'en';
@@ -59,6 +62,27 @@ export default function CrmPipelineBoard({
   const [q, setQ] = useState('');
   const [src, setSrc] = useState('');
   const [sort, setSort] = useState<'recent' | 'value' | 'name'>('recent');
+  const [activeView, setActiveView] = useState<string | null>(null);
+  const [savingView, setSavingView] = useState(false);
+  const [viewName, setViewName] = useState('');
+  const [, startViewTx] = useTransition();
+
+  function applyView(v: SavedViewItem) {
+    const f = (v.filters ?? {}) as { q?: string; src?: string; sort?: string };
+    setQ(f.q ?? ''); setSrc(f.src ?? ''); setSort((f.sort as typeof sort) ?? 'recent'); setActiveView(v.id);
+  }
+  function resetView() { setQ(''); setSrc(''); setSort('recent'); setActiveView(null); }
+  function saveView() {
+    const name = viewName.trim(); if (!name) return;
+    startViewTx(async () => {
+      const r = await crmCreateSavedView({ locale, scope: 'board', name, filters: { q, src, sort } });
+      setViewName(''); setSavingView(false);
+      if ('ok' in r && r.ok) router.refresh();
+    });
+  }
+  function removeView(id: string) {
+    startViewTx(async () => { await crmDeleteSavedView({ locale, id }); if (activeView === id) resetView(); router.refresh(); });
+  }
 
   const sources = useMemo(() => Array.from(new Set(deals.map((d) => d.source).filter(Boolean))) as string[], [deals]);
 
@@ -121,6 +145,27 @@ export default function CrmPipelineBoard({
             </Link>
           </div>
         </div>
+      </div>
+
+      {/* Saved view tabs */}
+      <div className="px-4 md:px-8 pb-2 flex items-center gap-1.5 flex-wrap">
+        <button onClick={resetView} className={`cpb-tab${activeView === null ? ' cpb-tab-on' : ''}`}>{he ? 'הכל' : 'All'}</button>
+        {views.map((v) => (
+          <span key={v.id} className={`cpb-tab-wrap${activeView === v.id ? ' cpb-tab-on' : ''}`}>
+            <button onClick={() => applyView(v)} className="cpb-tab-label" dir="auto">{v.name}</button>
+            {!readOnly && <button onClick={() => removeView(v.id)} className="cpb-tab-x" aria-label={he ? 'מחיקת תצוגה' : 'Delete view'}><X size={11} /></button>}
+          </span>
+        ))}
+        {!readOnly && (savingView ? (
+          <span className="inline-flex items-center gap-1">
+            <input autoFocus value={viewName} onChange={(e) => setViewName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && saveView()}
+              placeholder={he ? 'שם התצוגה' : 'View name'} dir="auto" className="rounded-lg border border-border bg-surface px-2.5 py-1.5 text-[13px] w-[120px]" />
+            <button onClick={saveView} className="cpb-tab cpb-tab-on"><Check size={13} /></button>
+            <button onClick={() => setSavingView(false)} className="cpb-tab"><X size={13} /></button>
+          </span>
+        ) : (
+          <button onClick={() => setSavingView(true)} className="cpb-tab inline-flex items-center gap-1 text-brand-ink"><Plus size={13} /> {he ? 'שמור תצוגה' : 'Save view'}</button>
+        ))}
       </div>
 
       {/* Filter + sort bar */}
@@ -374,6 +419,13 @@ const CSS = `
 .cpb-adddeal{ display:flex; align-items:center; justify-content:center; gap:5px; margin:4px 8px 10px; padding:7px; border-radius:10px; border:1px dashed var(--color-border-strong); color:var(--color-ink-secondary); font-size:13px; font-weight:600; } .cpb-adddeal:hover{ border-color:var(--color-brand); color:var(--color-brand-ink); }
 .cpb-addcol{ flex:0 0 220px; }
 .cpb-addcol-btn{ width:100%; display:flex; align-items:center; justify-content:center; gap:6px; padding:13px; border-radius:16px; border:1px dashed var(--color-border-strong); color:var(--color-ink-secondary); font-size:14px; font-weight:700; } .cpb-addcol-btn:hover{ border-color:var(--color-brand); color:var(--color-brand-ink); background:color-mix(in srgb,var(--color-brand) 5%,transparent); }
+.cpb-tab{ font-size:12.5px; font-weight:600; color:var(--color-ink-secondary); background:var(--color-surface); border:1px solid var(--color-border); border-radius:999px; padding:5px 12px; transition:all .15s ease; }
+.cpb-tab:hover{ border-color:var(--color-brand-35,color-mix(in srgb,var(--color-brand) 35%,var(--color-border))); color:var(--color-ink); }
+.cpb-tab-on{ background:color-mix(in srgb,var(--color-brand) 12%,transparent); border-color:color-mix(in srgb,var(--color-brand) 35%,var(--color-border)); color:var(--color-ink); font-weight:700; }
+.cpb-tab-wrap{ display:inline-flex; align-items:center; gap:2px; background:var(--color-surface); border:1px solid var(--color-border); border-radius:999px; padding-inline-end:6px; }
+.cpb-tab-wrap.cpb-tab-on{ background:color-mix(in srgb,var(--color-brand) 12%,transparent); border-color:color-mix(in srgb,var(--color-brand) 35%,var(--color-border)); }
+.cpb-tab-label{ font-size:12.5px; font-weight:600; color:var(--color-ink); padding:5px 10px; }
+.cpb-tab-x{ display:grid; place-items:center; color:var(--color-ink-muted); border-radius:50%; width:16px; height:16px; } .cpb-tab-x:hover{ color:var(--color-danger,#ef4444); background:rgba(0,0,0,.06); }
 .cpb-backdrop{ position:fixed; inset:0; z-index:40; }
 .cpb-menu{ position:absolute; z-index:50; top:38px; inset-inline-end:6px; width:220px; background:var(--color-surface); border:1px solid var(--color-border); border-radius:12px; padding:11px; box-shadow:0 18px 44px -18px rgba(0,0,0,.4); }
 @media (prefers-reduced-motion: reduce){ .cpb-card{ transition:none; } }
