@@ -2,6 +2,7 @@ import Nav from '@/components/Nav';
 import Footer from '@/components/Footer';
 import HelixCommandBar from '@/components/HelixCommandBar';
 import { CrmSideNav } from '@/components/CrmNavMenu';
+import CrmRemindersBell from '@/components/CrmRemindersBell';
 
 // The CRM shell: nav, side menu + screen, footer. No cursor trail, no floating logos, no scroll
 // hijacking, no compare tray, no refer badge — those belong to the directory product
@@ -33,6 +34,7 @@ export default async function CrmLayout({
       </div>
       <Footer locale={locale} />
       <HelixCommandBar />
+      <CrmRemindersBell locale={locale} />
     </>
   );
 }

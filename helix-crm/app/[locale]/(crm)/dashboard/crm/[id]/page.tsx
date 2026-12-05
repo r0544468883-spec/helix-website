@@ -11,6 +11,7 @@ import CrmAiAssist from '@/components/CrmAiAssist';
 import { getAiSettings } from '@/lib/crm-ai';
 import BidiParts from '@/components/BidiParts';
 import CrmCustomValues from '@/components/CrmCustomValues';
+import CrmMergeContact from '@/components/CrmMergeContact';
 import type { CustomField } from '@/app/crm-actions';
 
 export const dynamic = 'force-dynamic';
@@ -73,6 +74,22 @@ export default async function CrmContactPage({ params }: { params: Params }) {
           </div>
         </div>
 
+        {/* Quick actions: WhatsApp (real wa.me), payment request (coming soon) */}
+        <div className="flex items-center gap-2 flex-wrap mb-5 rise" style={{ ['--d' as string]: '40ms' }}>
+          {contact.phone && (
+            <a href={`https://wa.me/${String(contact.phone).replace(/\D/g, '').replace(/^0/, '972')}`} target="_blank" rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#25D366] text-white px-3.5 py-2 text-[13.5px] font-semibold hover:opacity-90 transition">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden><path d="M12.04 2c-5.46 0-9.9 4.44-9.9 9.9 0 1.75.46 3.45 1.32 4.95L2 22l5.3-1.38a9.86 9.86 0 004.73 1.2h.01c5.46 0 9.9-4.44 9.9-9.9 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0012.04 2zm5.8 14.03c-.25.7-1.44 1.33-1.98 1.37-.53.05-.53.42-3.33-.7-2.8-1.1-4.5-3.96-4.63-4.15-.13-.18-1.1-1.46-1.1-2.78 0-1.33.7-1.98.94-2.25.25-.27.54-.34.72-.34l.52.01c.17.01.4-.06.62.48.25.6.84 2.07.91 2.22.07.15.12.32.02.5-.09.18-.14.3-.27.46l-.4.46c-.13.13-.27.28-.12.54.15.27.67 1.1 1.44 1.78.98.88 1.8 1.15 2.07 1.28.27.13.42.11.58-.07.15-.17.66-.77.84-1.04.17-.27.35-.22.58-.13.24.09 1.5.71 1.76.84.26.13.43.2.5.3.06.12.06.67-.19 1.37z"/></svg>
+              WhatsApp
+            </a>
+          )}
+          <span className="inline-flex items-center gap-1.5 rounded-xl border border-border text-ink-muted px-3.5 py-2 text-[13.5px] font-semibold cursor-default" title={locale === 'en' ? 'Coming soon' : 'בקרוב'}>
+            {locale === 'en' ? 'Payment request' : 'בקשת תשלום'}
+            <span className="text-[10px] font-bold bg-ink/10 rounded-full px-1.5 py-0.5">{locale === 'en' ? 'soon' : 'בקרוב'}</span>
+          </span>
+          {canWrite(ws.role) && <CrmMergeContact locale={locale} keepId={contact.id} keepName={contact.full_name} />}
+        </div>
+
         <div className="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)_280px] items-start">
           {/* About (start side) */}
           <aside className={`${card} rise`} style={{ ['--d' as string]: '60ms' }}>
@@ -129,13 +146,13 @@ export default async function CrmContactPage({ params }: { params: Params }) {
               <div className="flex flex-col">
                 {deals.length === 0 && <p className="text-ink-muted text-[13px]">—</p>}
                 {deals.map((d) => (
-                  <div key={d.id} className="flex items-center justify-between gap-2 py-2 border-t first:border-t-0 border-border">
-                    <span className="text-[13.5px] font-semibold text-ink truncate" dir="auto">{d.title}</span>
+                  <Link key={d.id} href={`${base}/crm/deals/${d.id}`} className="flex items-center justify-between gap-2 py-2 border-t first:border-t-0 border-border hover:text-brand-ink">
+                    <span className="text-[13.5px] font-semibold text-ink truncate hover:text-brand-ink" dir="auto">{d.title}</span>
                     <span className="flex items-center gap-2 shrink-0 text-[12px]">
                       {d.value > 0 && <span className="text-brand-ink font-bold tabular-nums">₪{Math.round(d.value).toLocaleString()}</span>}
                       <span className="text-ink-muted border border-border rounded-full px-2 py-0.5">{(tc[`st_${d.stage}` as keyof typeof tc] as string) ?? d.stage}</span>
                     </span>
-                  </div>
+                  </Link>
                 ))}
               </div>
             </div>

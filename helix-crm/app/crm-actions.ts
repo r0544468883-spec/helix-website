@@ -735,6 +735,22 @@ export async function crmMarkNotificationsRead(input: { locale: string; ids?: st
   return { ok: true };
 }
 
+// ── Reminders (overdue + due-today tasks) for the bell ───────────────────────
+export type ReminderItem = { id: string; title: string; contactId: string | null; overdue: boolean };
+export async function crmListReminders(): Promise<{ ok: true; items: ReminderItem[] } | { ok: false }> {
+  const c = await ctx();
+  if (!c.ok) return { ok: false };
+  const today = todayInIsrael();
+  const { data } = await c.supabase.from('crm_tasks')
+    .select('id, title, due_date, contact_id')
+    .eq('workspace_id', c.ws.workspaceId).eq('status', 'open')
+    .not('due_date', 'is', null).lte('due_date', today)
+    .order('due_date', { ascending: true }).limit(30);
+  const items: ReminderItem[] = ((data ?? []) as { id: string; title: string; due_date: string; contact_id: string | null }[])
+    .map((t) => ({ id: t.id, title: t.title, contactId: t.contact_id, overdue: t.due_date < today }));
+  return { ok: true, items };
+}
+
 // ── Merge two contacts into one ──────────────────────────────────────────────
 export async function crmMergeContacts(input: { locale: string; keepId: string; mergeId: string }): Promise<{ ok: boolean; error?: string }> {
   const c = await ctx();
