@@ -64,7 +64,7 @@ export default function CrmMergeContact({ locale, keepId, keepName }: { locale: 
                   {confirmId === r.id ? (
                     <div className="flex items-center gap-2 bg-red-500/5 border border-red-500/30 rounded-lg px-3 py-2">
                       <span className="flex-1 text-[13px]">{he ? 'למזג ולמחוק את' : 'Merge + delete'} <strong dir="auto">{r.name}</strong>?</span>
-                      <button onClick={() => doMerge(r.id)} disabled={pending} className="rounded-lg bg-red-500 text-white px-3 py-1 text-[12.5px] font-semibold">{pending ? '…' : (he ? 'מיזוג' : 'Merge')}</button>
+                      <button onClick={() => doMerge(r.id)} disabled={pending} className="rounded-lg bg-danger text-on-danger px-3 py-1 text-[12.5px] font-semibold">{pending ? '…' : (he ? 'מיזוג' : 'Merge')}</button>
                       <button onClick={() => setConfirmId(null)} className="text-ink-muted text-[12.5px]">{he ? 'ביטול' : 'Cancel'}</button>
                     </div>
                   ) : (

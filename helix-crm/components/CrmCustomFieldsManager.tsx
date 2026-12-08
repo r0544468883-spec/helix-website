@@ -11,15 +11,22 @@ export default function CrmCustomFieldsManager({ locale, fields: initial }: { lo
   const router = useRouter();
   const he = locale !== 'en';
   const [fields, setFields] = useState(initial);
+  const [confirmId, setConfirmId] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   const typeLabel = (t: string) => he
     ? ({ text: 'טקסט', number: 'מספר', date: 'תאריך', select: 'בחירה' } as Record<string, string>)[t] ?? t
     : t;
 
+  // Two-step delete (destructive: the field disappears from every record card).
   function remove(id: string) {
+    setConfirmId(null);
     setFields((f) => f.filter((x) => x.id !== id));
-    start(async () => { await crmDeleteCustomField({ locale, id }); router.refresh(); });
+    start(async () => {
+      const r = await crmDeleteCustomField({ locale, id });
+      if (!r.ok) router.refresh(); // rollback: refetch puts the field back
+      else router.refresh();
+    });
   }
 
   return (
@@ -39,7 +46,14 @@ export default function CrmCustomFieldsManager({ locale, fields: initial }: { lo
                 <div key={f.id} className="flex items-center gap-3 bg-surface border border-border rounded-xl px-4 py-3">
                   <span className="flex-1 text-[14px] font-semibold" dir="auto">{f.label}</span>
                   <span className="text-[12px] text-ink-muted bg-ink/5 rounded-full px-2.5 py-0.5">{typeLabel(f.type)}</span>
-                  <button onClick={() => remove(f.id)} disabled={pending} className="text-ink-muted hover:text-red-500" aria-label={he ? 'מחיקה' : 'Delete'}><Trash2 size={15} /></button>
+                  {confirmId === f.id ? (
+                    <span className="flex items-center gap-1.5">
+                      <button onClick={() => remove(f.id)} disabled={pending} className="rounded-lg bg-danger text-on-danger px-2.5 py-1 text-[12px] font-bold">{he ? 'מחיקה' : 'Delete'}</button>
+                      <button onClick={() => setConfirmId(null)} className="text-[12px] text-ink-muted">{he ? 'ביטול' : 'Cancel'}</button>
+                    </span>
+                  ) : (
+                    <button onClick={() => setConfirmId(f.id)} disabled={pending} className="text-ink-muted hover:text-danger" aria-label={he ? 'מחיקה' : 'Delete'}><Trash2 size={15} /></button>
+                  )}
                 </div>
               ))}
               {fields.filter((f) => f.entity === entity).length === 0 && (
@@ -81,7 +95,7 @@ function AddField({ locale, entity, he, onAdded }: { locale: string; entity: 'co
       </div>
       {type === 'select' && <input value={options} onChange={(e) => setOptions(e.target.value)} placeholder={he ? 'אפשרויות, מופרדות בפסיק' : 'Options, comma-separated'} dir="auto" className="rounded-lg border border-border bg-bg px-3 py-2 text-[13px]" />}
       <div className="flex gap-2">
-        <button onClick={submit} disabled={pending || !label.trim()} className="inline-flex items-center gap-1.5 rounded-lg bg-brand text-white px-4 py-2 text-[13.5px] font-semibold disabled:opacity-50">{pending ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />} {he ? 'יצירה' : 'Create'}</button>
+        <button onClick={submit} disabled={pending || !label.trim()} className="inline-flex items-center gap-1.5 rounded-lg bg-brand text-on-brand px-4 py-2 text-[13.5px] font-semibold disabled:opacity-50">{pending ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />} {he ? 'יצירה' : 'Create'}</button>
         <button onClick={() => setOpen(false)} className="rounded-lg border border-border px-4 py-2 text-[13.5px]"><X size={14} /></button>
       </div>
     </div>

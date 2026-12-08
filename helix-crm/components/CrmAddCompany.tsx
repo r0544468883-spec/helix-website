@@ -39,7 +39,7 @@ export default function CrmAddCompany({ locale }: { locale: string }) {
     return (
       <button
         type="button" onClick={() => setOpen(true)}
-        className="inline-flex items-center gap-1.5 rounded-xl bg-brand text-white px-4 py-2.5 text-[14px] font-semibold hover:opacity-90 transition"
+        className="inline-flex items-center gap-1.5 rounded-xl bg-brand text-on-brand px-4 py-2.5 text-[14px] font-semibold hover:opacity-90 transition"
       >
         <Plus size={16} aria-hidden /> {t.add}
       </button>
@@ -66,10 +66,10 @@ export default function CrmAddCompany({ locale }: { locale: string }) {
           <input value={website} onChange={(e) => setWebsite(e.target.value)} placeholder={t.website} aria-label={t.website} dir="ltr"
             className="flex-1 rounded-xl border border-border bg-bg px-3.5 py-2.5 text-[14px] focus:outline-none focus:border-brand" />
         </div>
-        {err && <p role="alert" className="text-[13px] text-red-500">{err}</p>}
+        {err && <p role="alert" className="text-[13px] text-danger">{err}</p>}
         <div className="flex gap-2">
           <button type="button" onClick={submit} disabled={pending || !name.trim()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-brand text-white px-4 py-2.5 text-[14px] font-semibold disabled:opacity-50">
+            className="inline-flex items-center gap-1.5 rounded-xl bg-brand text-on-brand px-4 py-2.5 text-[14px] font-semibold disabled:opacity-50">
             {pending ? <Loader2 size={15} className="animate-spin" /> : <Plus size={15} />} {t.save}
           </button>
           <button type="button" onClick={() => setOpen(false)} className="rounded-xl border border-border px-4 py-2.5 text-[14px]">{t.cancel}</button>

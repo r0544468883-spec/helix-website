@@ -48,7 +48,7 @@ export default function CrmDealItems({
       </div>
 
       <div className="border border-border rounded-xl overflow-hidden">
-        <div className="hidden sm:grid grid-cols-[1fr_60px_90px_90px_32px] gap-2 px-3.5 py-2 bg-muted/50 text-[12px] font-semibold text-ink-muted">
+        <div className="hidden sm:grid grid-cols-[1fr_60px_90px_90px_32px] gap-2 px-3.5 py-2 bg-soft text-[12px] font-semibold text-ink-muted">
           <span>{he ? 'פריט' : 'Item'}</span><span className="text-center">{he ? 'כמות' : 'Qty'}</span><span className="text-end">{he ? 'מחיר' : 'Price'}</span><span className="text-end">{he ? 'סה״כ' : 'Total'}</span><span />
         </div>
         {items.length === 0 && <p className="text-[13px] text-ink-muted px-3.5 py-4">{he ? 'אין פריטים.' : 'No items.'}</p>}
@@ -59,7 +59,7 @@ export default function CrmDealItems({
             <span className="hidden sm:block text-end tabular-nums">{money(it.unit_price)}</span>
             <span className="text-end font-semibold tabular-nums whitespace-nowrap">{money(it.qty * it.unit_price)}</span>
             {!readOnly ? (
-              <button onClick={() => remove(it.id)} className="text-ink-muted hover:text-red-500 justify-self-end print:hidden" aria-label={he ? 'מחיקה' : 'Delete'}><Trash2 size={14} /></button>
+              <button onClick={() => remove(it.id)} className="text-ink-muted hover:text-danger justify-self-end print:hidden" aria-label={he ? 'מחיקה' : 'Delete'}><Trash2 size={14} /></button>
             ) : <span />}
           </div>
         ))}
@@ -74,7 +74,7 @@ export default function CrmDealItems({
           <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder={he ? 'שם הפריט' : 'Item name'} dir="auto" className="flex-1 rounded-lg border border-border bg-bg px-3 py-2 text-[13.5px]" />
           <input value={qty} onChange={(e) => setQty(e.target.value)} placeholder={he ? 'כמות' : 'Qty'} inputMode="numeric" dir="ltr" className="sm:w-16 rounded-lg border border-border bg-bg px-3 py-2 text-[13.5px]" />
           <input value={price} onChange={(e) => setPrice(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} placeholder={he ? 'מחיר' : 'Price'} inputMode="numeric" dir="ltr" className="sm:w-24 rounded-lg border border-border bg-bg px-3 py-2 text-[13.5px]" />
-          <button onClick={add} disabled={pending || !name.trim()} className="rounded-lg bg-brand text-white px-3 py-2 text-[13.5px] font-semibold disabled:opacity-50">{pending ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}</button>
+          <button onClick={add} disabled={pending || !name.trim()} className="rounded-lg bg-brand text-on-brand px-3 py-2 text-[13.5px] font-semibold disabled:opacity-50">{pending ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}</button>
         </div>
       ) : (
         <button onClick={() => setAdding(true)} className="mt-2.5 inline-flex items-center gap-1.5 text-[13px] font-semibold text-brand-ink print:hidden"><Plus size={15} /> {he ? 'הוספת פריט' : 'Add item'}</button>

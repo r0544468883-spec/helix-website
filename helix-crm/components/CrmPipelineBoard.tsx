@@ -357,10 +357,10 @@ function StageMenu({ locale, stage, stages, he, T, onClose, onLocal, onRemoved }
         <div className="flex flex-wrap gap-1.5 mb-2.5">
           {PALETTE.map((c) => (
             <button key={c} onClick={() => setColor(c)} aria-label={c}
-              className="size-5 rounded-full ring-1 ring-black/10" style={{ background: c, outline: stage.color === c ? '2px solid var(--color-ink)' : 'none', outlineOffset: 1 }} />
+              className="size-5 rounded-full ring-1 ring-ink/10" style={{ background: c, outline: stage.color === c ? '2px solid var(--color-ink)' : 'none', outlineOffset: 1 }} />
           ))}
         </div>
-        <button onClick={remove} disabled={pending || stages.length <= 1} className="text-[12.5px] text-red-500 font-semibold disabled:opacity-40">{T.remove}</button>
+        <button onClick={remove} disabled={pending || stages.length <= 1} className="text-[12.5px] text-danger font-semibold disabled:opacity-40">{T.remove}</button>
       </div>
     </>
   );
@@ -389,10 +389,10 @@ function AddStage({ locale, he, T, pipelineId, onClose, onAdded }: {
           className="w-full rounded-lg border border-border bg-bg px-2.5 py-2 text-[13.5px]" />
         <div className="flex flex-wrap gap-1.5">
           {PALETTE.map((c) => (
-            <button key={c} onClick={() => setColor(c)} className="size-5 rounded-full ring-1 ring-black/10" style={{ background: c, outline: color === c ? '2px solid var(--color-ink)' : 'none', outlineOffset: 1 }} aria-label={c} />
+            <button key={c} onClick={() => setColor(c)} className="size-5 rounded-full ring-1 ring-ink/10" style={{ background: c, outline: color === c ? '2px solid var(--color-ink)' : 'none', outlineOffset: 1 }} aria-label={c} />
           ))}
         </div>
-        <button onClick={submit} disabled={pending || !name.trim()} className="rounded-lg bg-brand text-white px-3 py-2 text-[13.5px] font-semibold disabled:opacity-50">{T.create}</button>
+        <button onClick={submit} disabled={pending || !name.trim()} className="rounded-lg bg-brand text-on-brand px-3 py-2 text-[13.5px] font-semibold disabled:opacity-50">{T.create}</button>
       </div>
     </div>
   );
@@ -419,7 +419,7 @@ function AddDeal({ locale, stageId, he, T, onDone }: {
       <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && submit()} placeholder={T.dealTitle} dir="auto" className="rounded-lg border border-border bg-bg px-2.5 py-1.5 text-[13px]" />
       <div className="flex gap-1.5">
         <input value={value} onChange={(e) => setValue(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && submit()} placeholder={T.value} inputMode="numeric" dir="ltr" className="flex-1 rounded-lg border border-border bg-bg px-2.5 py-1.5 text-[13px]" />
-        <button onClick={submit} disabled={pending || !title.trim()} className="rounded-lg bg-brand text-white px-3 text-[13px] font-semibold disabled:opacity-50"><Check size={14} /></button>
+        <button onClick={submit} disabled={pending || !title.trim()} className="rounded-lg bg-brand text-on-brand px-3 text-[13px] font-semibold disabled:opacity-50"><Check size={14} /></button>
       </div>
     </div>
   );
@@ -431,7 +431,7 @@ const CSS = `
 .cpb-col{ scroll-snap-align:start; flex:0 0 288px; width:288px; background:color-mix(in srgb,var(--color-surface) 70%,transparent); border:1px solid var(--color-border); border-radius:16px; display:flex; flex-direction:column; max-height:calc(100vh - 190px); }
 .cpb-col-over{ border-color:var(--color-brand); box-shadow:0 0 0 2px color-mix(in srgb,var(--color-brand) 25%,transparent); }
 .cpb-col-head{ position:relative; display:flex; align-items:center; gap:7px; padding:9px 11px; border:1px solid; border-radius:15px 15px 0 0; }
-.cpb-col-menu{ display:grid; place-items:center; color:var(--color-ink-muted); border-radius:6px; padding:1px; } .cpb-col-menu:hover{ color:var(--color-ink); background:rgba(0,0,0,.05); }
+.cpb-col-menu{ display:grid; place-items:center; color:var(--color-ink-muted); border-radius:6px; padding:1px; } .cpb-col-menu:hover{ color:var(--color-ink); background:color-mix(in srgb,var(--color-ink) 6%,transparent); }
 .cpb-col-sum{ font-size:12px; font-weight:800; font-variant-numeric:tabular-nums; padding:6px 12px 2px; }
 .cpb-col-body{ padding:6px 8px; display:flex; flex-direction:column; gap:8px; overflow-y:auto; flex:1; min-height:40px; }
 .cpb-card{ background:var(--color-surface); border:1px solid var(--color-border); border-radius:12px; padding:11px 12px; transition:border-color .18s ease, box-shadow .18s ease, transform .18s ease; }
@@ -454,7 +454,7 @@ const CSS = `
 .cpb-tab-wrap{ display:inline-flex; align-items:center; gap:2px; background:var(--color-surface); border:1px solid var(--color-border); border-radius:999px; padding-inline-end:6px; }
 .cpb-tab-wrap.cpb-tab-on{ background:color-mix(in srgb,var(--color-brand) 12%,transparent); border-color:color-mix(in srgb,var(--color-brand) 35%,var(--color-border)); }
 .cpb-tab-label{ font-size:12.5px; font-weight:600; color:var(--color-ink); padding:5px 10px; }
-.cpb-tab-x{ display:grid; place-items:center; color:var(--color-ink-muted); border-radius:50%; width:16px; height:16px; } .cpb-tab-x:hover{ color:var(--color-danger,#ef4444); background:rgba(0,0,0,.06); }
+.cpb-tab-x{ display:grid; place-items:center; color:var(--color-ink-muted); border-radius:50%; width:16px; height:16px; } .cpb-tab-x:hover{ color:var(--color-danger,#ef4444); background:color-mix(in srgb,var(--color-ink) 7%,transparent); }
 .cpb-backdrop{ position:fixed; inset:0; z-index:40; }
 .cpb-menu{ position:absolute; z-index:50; top:38px; inset-inline-end:6px; width:220px; background:var(--color-surface); border:1px solid var(--color-border); border-radius:12px; padding:11px; box-shadow:0 18px 44px -18px rgba(0,0,0,.4); }
 @media (prefers-reduced-motion: reduce){ .cpb-card{ transition:none; } }

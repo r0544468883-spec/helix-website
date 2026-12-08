@@ -53,7 +53,7 @@ export default function CrmCompanyTasks({
           <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()}
             placeholder={he ? 'לדוגמה: לשלוח הצעת מחיר' : 'e.g. send the quote'} dir="auto"
             className="flex-1 rounded-lg border border-border bg-bg px-3 py-2 text-[13.5px] focus:outline-none focus:border-brand" />
-          <button onClick={add} disabled={pending || !title.trim()} className="rounded-lg bg-brand text-white px-3 text-[13px] font-semibold disabled:opacity-50">
+          <button onClick={add} disabled={pending || !title.trim()} className="rounded-lg bg-brand text-on-brand px-3 text-[13px] font-semibold disabled:opacity-50">
             {pending ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}
           </button>
         </div>

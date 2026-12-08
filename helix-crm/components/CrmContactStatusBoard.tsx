@@ -268,6 +268,6 @@ const CSS = `
 .cpb-tab-wrap{ display:inline-flex; align-items:center; gap:2px; background:var(--color-surface); border:1px solid var(--color-border); border-radius:999px; padding-inline-end:6px; }
 .cpb-tab-wrap.cpb-tab-on{ background:color-mix(in srgb,var(--color-brand) 12%,transparent); border-color:color-mix(in srgb,var(--color-brand) 35%,var(--color-border)); }
 .cpb-tab-label{ font-size:12.5px; font-weight:600; color:var(--color-ink); padding:5px 10px; }
-.cpb-tab-x{ display:grid; place-items:center; color:var(--color-ink-muted); border-radius:50%; width:16px; height:16px; } .cpb-tab-x:hover{ color:var(--color-danger,#ef4444); background:rgba(0,0,0,.06); }
+.cpb-tab-x{ display:grid; place-items:center; color:var(--color-ink-muted); border-radius:50%; width:16px; height:16px; } .cpb-tab-x:hover{ color:var(--color-danger,#ef4444); background:color-mix(in srgb,var(--color-ink) 7%,transparent); }
 @media (prefers-reduced-motion: reduce){ .cpb-card{ transition:none; } }
 `;

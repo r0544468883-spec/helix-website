@@ -258,9 +258,9 @@ export default async function CrmPage({ params, searchParams }: { params: Params
       {!readOnly && (contactCount ?? 0) <= 5 && <CrmOnboarding locale={locale} base={`/${locale}/dashboard`} hasLeads={(contactCount ?? 0) > 0} />}
 
       {/* List ↔ Board toggle — the board drags contacts between statuses. */}
-      <div className="flex items-center gap-1 mb-4 bg-muted/40 rounded-xl p-1 w-fit">
-        <a href={`${base}/crm`} className={`px-3.5 py-1.5 rounded-lg text-[13px] font-semibold transition ${!boardView ? 'bg-primary text-primary-foreground shadow-sm' : 'text-ink-secondary hover:text-ink'}`}>{locale === 'en' ? 'List' : 'רשימה'}</a>
-        <a href={`${base}/crm?view=board`} className={`px-3.5 py-1.5 rounded-lg text-[13px] font-semibold transition ${boardView ? 'bg-primary text-primary-foreground shadow-sm' : 'text-ink-secondary hover:text-ink'}`}>{locale === 'en' ? 'Board' : 'לוח'}</a>
+      <div className="flex items-center gap-1 mb-4 bg-soft border border-border rounded-xl p-1 w-fit">
+        <a href={`${base}/crm`} className={`px-3.5 py-1.5 rounded-lg text-[13px] font-semibold transition ${!boardView ? 'bg-brand text-on-brand shadow-sm' : 'text-ink-secondary hover:text-ink'}`}>{locale === 'en' ? 'List' : 'רשימה'}</a>
+        <a href={`${base}/crm?view=board`} className={`px-3.5 py-1.5 rounded-lg text-[13px] font-semibold transition ${boardView ? 'bg-brand text-on-brand shadow-sm' : 'text-ink-secondary hover:text-ink'}`}>{locale === 'en' ? 'Board' : 'לוח'}</a>
       </div>
 
       <div className="mb-12">

@@ -36,7 +36,7 @@ export default async function CrmDealPage({ params }: { params: Params }) {
 
         <div className="flex items-start justify-between gap-4 mt-4 mb-6 flex-wrap">
           <div>
-            <h1 className="font-display text-[24px] md:text-[28px] font-extrabold tracking-tight" dir="auto">{deal.title}</h1>
+            <h1 className="font-display text-[24px] md:text-[28px] font-extrabold tracking-tight" dir="auto"><span className="plug-gradient-text">{deal.title}</span></h1>
             {contact && <p className="text-[14px] text-ink-secondary mt-1" dir="auto">{contact.full_name}{contact.email ? ` · ${contact.email}` : ''}</p>}
           </div>
           <div className="text-end">

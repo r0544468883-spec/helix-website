@@ -24,12 +24,14 @@ function useMenu(locale: string) {
   const t = getDict(locale).crm;
   const email = getDict(locale).email;
   const base = `/${locale}/dashboard`;
-  const home: Item = { href: `${base}/crm/overview`, label: t.navOverview, Icon: LayoutGrid };
+  // The opportunities board is the CRM's main working screen (Ron, 2026-12-05);
+  // the overview dashboard moved into the sales group right under it.
+  const home: Item = { href: `${base}/crm/board`, label: locale === 'en' ? 'Opportunities' : 'הזדמנויות', Icon: KanbanSquare };
   const groups: Group[] = [
     {
       key: 'sales', label: t.navGroupSales, Icon: Briefcase,
       items: [
-        { href: `${base}/crm/board`, label: locale === 'en' ? 'Opportunities' : 'הזדמנויות', Icon: KanbanSquare },
+        { href: `${base}/crm/overview`, label: t.navOverview, Icon: LayoutGrid },
         { href: `${base}/crm`, label: t.navContacts, Icon: Contact, exact: true },
         { href: `${base}/crm/companies`, label: t.navCompanies, Icon: Building2 },
         { href: `${base}/crm/stalled`, label: t.navStalled, Icon: Clock },
