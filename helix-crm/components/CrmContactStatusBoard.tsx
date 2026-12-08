@@ -251,7 +251,8 @@ const CSS = `
 .cpb-col{ scroll-snap-align:start; flex:0 0 272px; width:272px; background:color-mix(in srgb,var(--color-surface) 70%,transparent); border:1px solid var(--color-border); border-radius:16px; display:flex; flex-direction:column; max-height:calc(100vh - 230px); }
 .cpb-col-over{ border-color:var(--color-brand); box-shadow:0 0 0 2px color-mix(in srgb,var(--color-brand) 25%,transparent); }
 .cpb-col-head{ display:flex; align-items:center; gap:7px; padding:9px 11px; border:1px solid; border-radius:15px 15px 0 0; }
-.cpb-col-body{ padding:6px 8px; display:flex; flex-direction:column; gap:8px; overflow-y:auto; flex:1; min-height:40px; }
+.cpb-col-body{ padding:6px 8px; display:flex; flex-direction:column; gap:8px; overflow-y:auto; flex:1; min-height:40px; scrollbar-width:thin; scrollbar-color:var(--color-border-strong) transparent; }
+.cpb-col-body::-webkit-scrollbar{ width:6px; } .cpb-col-body::-webkit-scrollbar-thumb{ background:var(--color-border-strong); border-radius:999px; }
 .cpb-card{ background:var(--color-surface); border:1px solid var(--color-border); border-radius:12px; padding:11px 12px; transition:border-color .18s ease, box-shadow .18s ease; }
 .cpb-card:hover{ border-color:color-mix(in srgb,var(--color-brand) 35%,var(--color-border)); box-shadow:0 8px 22px -14px rgba(16,185,129,.4); }
 .cpb-card-drag{ opacity:.5; }

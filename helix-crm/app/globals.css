@@ -61,6 +61,7 @@
    for contrast. Also applied, whatever the choice, to STAGE-locked pages. */
 [data-theme="dark"],
 :root:has([data-theme-lock="dark"]) {
+  color-scheme: dark;
   --color-bg: #070B14;
   --color-surface: #0C121E;
   --color-soft: #111929;

@@ -433,7 +433,8 @@ const CSS = `
 .cpb-col-head{ position:relative; display:flex; align-items:center; gap:7px; padding:9px 11px; border:1px solid; border-radius:15px 15px 0 0; }
 .cpb-col-menu{ display:grid; place-items:center; color:var(--color-ink-muted); border-radius:6px; padding:1px; } .cpb-col-menu:hover{ color:var(--color-ink); background:color-mix(in srgb,var(--color-ink) 6%,transparent); }
 .cpb-col-sum{ font-size:12px; font-weight:800; font-variant-numeric:tabular-nums; padding:6px 12px 2px; }
-.cpb-col-body{ padding:6px 8px; display:flex; flex-direction:column; gap:8px; overflow-y:auto; flex:1; min-height:40px; }
+.cpb-col-body{ padding:6px 8px; display:flex; flex-direction:column; gap:8px; overflow-y:auto; flex:1; min-height:40px; scrollbar-width:thin; scrollbar-color:var(--color-border-strong) transparent; }
+.cpb-col-body::-webkit-scrollbar{ width:6px; } .cpb-col-body::-webkit-scrollbar-thumb{ background:var(--color-border-strong); border-radius:999px; }
 .cpb-card{ background:var(--color-surface); border:1px solid var(--color-border); border-radius:12px; padding:11px 12px; transition:border-color .18s ease, box-shadow .18s ease, transform .18s ease; }
 .cpb-card:hover{ border-color:color-mix(in srgb,var(--color-brand) 35%,var(--color-border)); box-shadow:0 8px 22px -14px rgba(16,185,129,.4); }
 .cpb-card-drag{ opacity:.5; }
