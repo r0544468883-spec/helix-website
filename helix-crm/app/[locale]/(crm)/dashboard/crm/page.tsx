@@ -255,7 +255,7 @@ export default async function CrmPage({ params, searchParams }: { params: Params
         <p role="status" className="text-ink-muted text-[13px] bg-surface border border-border rounded-xl px-4 py-3 mb-6">{tc.contactNotFound}</p>
       )}
 
-      {!readOnly && (contactCount ?? 0) === 0 && <CrmOnboarding locale={locale} base={`/${locale}/dashboard`} />}
+      {!readOnly && (contactCount ?? 0) <= 5 && <CrmOnboarding locale={locale} base={`/${locale}/dashboard`} hasLeads={(contactCount ?? 0) > 0} />}
 
       {/* List ↔ Board toggle — the board drags contacts between statuses. */}
       <div className="flex items-center gap-1 mb-4 bg-muted/40 rounded-xl p-1 w-fit">
