@@ -20,7 +20,7 @@ export function isConfigured(): boolean {
   return !!process.env.ANTHROPIC_API_KEY;
 }
 
-async function callClaude(system: string, user: string, maxTokens = 2800): Promise<string | null> {
+async function callClaude(system: string, user: string, maxTokens = 6000): Promise<string | null> {
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) return null;
   try {
@@ -32,7 +32,10 @@ async function callClaude(system: string, user: string, maxTokens = 2800): Promi
     });
     if (!res.ok) return null;
     const json = (await res.json()) as { content?: { text?: string }[] };
-    return (json.content?.[0]?.text ?? '').trim() || null;
+    // Newer models may return several content blocks (e.g. a thinking block
+    // first); join every text block instead of reading only the first.
+    const text = (json.content ?? []).map((b) => b?.text ?? '').join('');
+    return text.trim() || null;
   } catch {
     return null;
   }
@@ -155,7 +158,7 @@ export async function runSalesPlaybook(input: SalesInput): Promise<{ status: Too
   if (!isConfigured()) return { status: 'unconfigured' };
 
   const user = buildUser(input);
-  const made = parseJson<SalesPlaybook>(await callClaude(MAKER_SYSTEM, user, 2800));
+  const made = parseJson<SalesPlaybook>(await callClaude(MAKER_SYSTEM, user, 5600));
   if (!made) return { status: 'error' };
 
   const critiqued = parseJson<SalesPlaybook>(

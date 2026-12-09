@@ -23,7 +23,7 @@ export function isConfigured(): boolean {
 }
 
 // ── shared Claude call ──────────────────────────────────────────────────────
-async function callClaude(system: string, user: string, maxTokens = 1500): Promise<string | null> {
+async function callClaude(system: string, user: string, maxTokens = 4000): Promise<string | null> {
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) return null;
   try {
@@ -39,7 +39,10 @@ async function callClaude(system: string, user: string, maxTokens = 1500): Promi
     });
     if (!res.ok) return null;
     const json = (await res.json()) as { content?: { text?: string }[] };
-    return (json.content?.[0]?.text ?? '').trim() || null;
+    // Newer models may return several content blocks (e.g. a thinking block
+    // first); join every text block instead of reading only the first.
+    const text = (json.content ?? []).map((b) => b?.text ?? '').join('');
+    return text.trim() || null;
   } catch {
     return null;
   }
@@ -95,7 +98,7 @@ export async function analyzePosts(posts: string[]): Promise<{ status: ToolStatu
   if (!isConfigured()) return { status: 'unconfigured' };
 
   const user = 'הפוסטים לניתוח (ממוספרים מ־0):\n\n' + clean.map((p, i) => `### פוסט ${i}\n${p}`).join('\n\n');
-  const dna = parseJson<ContentDna>(await callClaude(ANALYZE_SYSTEM, user, 1600));
+  const dna = parseJson<ContentDna>(await callClaude(ANALYZE_SYSTEM, user, 4000));
   if (!dna || !Array.isArray(dna.posts) || !dna.formula) return { status: 'error' };
 
   const total = clean.length;
@@ -144,7 +147,7 @@ export async function buildPost(input: BuildInput): Promise<{ status: ToolStatus
     constraints: ['תוכן טבעי, בלי קלישאות AI', "בלי אימוג'ים מוגזמים", 'בלי הסברים מסביב ל-JSON'],
     outputContract: '{"post":"the full post text","hooks":["3 alternative opening-line hooks"]}',
   });
-  const result = parseJson<BuildResult>(await callClaude(system, `הנושא: ${topic}`, 1200));
+  const result = parseJson<BuildResult>(await callClaude(system, `הנושא: ${topic}`, 4000));
   if (!result?.post) return { status: 'error' };
   return { status: 'ok', result: { post: result.post, hooks: (result.hooks ?? []).slice(0, 3) } };
 }
@@ -189,7 +192,7 @@ export async function handleEmail(input: EmailInput): Promise<{ status: ToolStat
       ? `שכתב את המייל הבא:\n\n${text}`
       : `כתוב מייל על סמך התיאור:\n\n${text}`;
 
-  const result = parseJson<EmailResult>(await callClaude(system, user, 1200));
+  const result = parseJson<EmailResult>(await callClaude(system, user, 4000));
   if (!result?.body) return { status: 'error' };
   return { status: 'ok', result: { subject: result.subject ?? '', body: result.body } };
 }

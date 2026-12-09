@@ -26,7 +26,7 @@ export function isConfigured(): boolean {
   return !!process.env.ANTHROPIC_API_KEY;
 }
 
-async function callClaude(system: string, user: string, maxTokens = 2600): Promise<string | null> {
+async function callClaude(system: string, user: string, maxTokens = 6000): Promise<string | null> {
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) return null;
   try {
@@ -42,7 +42,10 @@ async function callClaude(system: string, user: string, maxTokens = 2600): Promi
     });
     if (!res.ok) return null;
     const json = (await res.json()) as { content?: { text?: string }[] };
-    return (json.content?.[0]?.text ?? '').trim() || null;
+    // Newer models may return several content blocks (e.g. a thinking block
+    // first); join every text block instead of reading only the first.
+    const text = (json.content ?? []).map((b) => b?.text ?? '').join('');
+    return text.trim() || null;
   } catch {
     return null;
   }
@@ -174,7 +177,7 @@ export async function runDifferentiation(input: DiffInput): Promise<{ status: To
   const user = buildUser(input);
 
   // Maker pass
-  const made = parseJson<DiffAnalysis>(await callClaude(MAKER_SYSTEM, user, 2600));
+  const made = parseJson<DiffAnalysis>(await callClaude(MAKER_SYSTEM, user, 5200));
   if (!made) return { status: 'error' };
 
   // Critic pass (Chief runs the loop once; the Maker output is fed back for correction)
