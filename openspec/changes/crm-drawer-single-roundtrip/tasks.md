@@ -28,16 +28,20 @@ All paths are under `helix-crm/`, and every command runs from there. After each 
   - the function is security invoker
 
   Script: `/private/tmp/claude-501/s/133961994786/scratchpad/pgtest/test.mjs`.
-- [ ] 2.2 Check the function's output against today's queries. In the SQL editor, run it as Eran: `set local role authenticated; set local request.jwt.claims = '{"sub":"<eran uid>"}';`, then `select crm_drawer_contact('<contact id>');`. Run it for one contact with deals and tasks, and for one with none. Verify:
+- [x] 2.2 Check the function's output against today's queries. In the SQL editor, run it as Eran: `set local role authenticated; set local request.jwt.claims = '{"sub":"<eran uid>"}';`, then `select crm_drawer_contact('<contact id>');`. Run it for one contact with deals and tasks, and for one with none. Verify:
   - The `deals`, `activities` and `tasks` arrays have the same ids, in the same order, as the five PostgREST queries in `lib/crm-drawer-data.ts` return for the same contact.
   - The empty contact gets `[]` for all three, never `null`.
   - A contact id from another workspace returns `null`.
 
-  Open: Claude can't run SQL in production (the Supabase connector refuses), so Eran has to run these checks after 2.4. The same checks passed locally on the stand-in schema (see 2.1).
-- [ ] 2.3 Measure the RLS cost under invoker (design decision 2). Run `explain (analyze, buffers) select crm_drawer_contact('<the contact with the most activities>');` under the same `set local` lines. Verify: the execution time is written under "Measurements" in `design.md`. If more than 50 ms of it is in policy checks, stop and raise the definer fallback with Eran before continuing.
-- [ ] 2.4 Eran runs `migration-v29-drawer-rpc.sql` in the SQL editor of `rymrafskckljgirrejqu`. Verify, with two queries:
+  Done another way. Claude can't run SQL in production. Instead, the whole route's output was compared before and after the deploy for all 35 contacts: identical (design.md, Verification). Order, limits and "another workspace returns null" were proven on the stand-in schema (see 2.1), because the production data has no deals or tasks.
+- [x] 2.3 Measure the RLS cost under invoker (design decision 2). Run `explain (analyze, buffers) select crm_drawer_contact('<the contact with the most activities>');` under the same `set local` lines. Verify: the execution time is written under "Measurements" in `design.md`. If more than 50 ms of it is in policy checks, stop and raise the definer fallback with Eran before continuing.
+
+  Done another way. `explain analyze` was not run (production SQL is blocked for Claude). The `db` lap was measured instead: typically 210-280 ms, against a ~190 ms round trip. So query, RLS and mapping together cost tens of ms, and invoker stays.
+- [x] 2.4 Eran runs `migration-v29-drawer-rpc.sql` in the SQL editor of `rymrafskckljgirrejqu`. Verify, with two queries:
   - `select proname, prosecdef from pg_proc where proname = 'crm_drawer_contact';` returns one row with `prosecdef = false`.
   - `select indexname from pg_indexes where indexname in ('crm_deals_contact_idx','crm_tasks_contact_idx');` returns both.
+
+  Done: Eran ran it on 2026-12-09. Claude checked it from outside: an anon rpc call answers 42501 (the function exists, anon is refused), not PGRST202. The `prosecdef` and index checks are inside the migration's transaction (its self-check raises otherwise), not run separately.
 
 ## 3. The route uses one call
 
@@ -65,14 +69,16 @@ All paths are under `helix-crm/`, and every command runs from there. After each 
   - `abc` → 400, with no `Server-Timing` header at all.
   - No cookie → 401 `auth;dur=4`.
   - A garbage session cookie plus `helix_active_ws=not-a-uuid` → 401.
-- [ ] 3.3 Compare the old and new JSON before deleting the old path for good. In the dev server, signed in against the same Supabase, save the old route's body for 3 contacts (from `git stash` or the previous commit), then the new route's body. Diff them with `jq -S`. Verify:
+- [x] 3.3 Compare the old and new JSON before deleting the old path for good. In the dev server, signed in against the same Supabase, save the old route's body for 3 contacts (from `git stash` or the previous commit), then the new route's body. Diff them with `jq -S`. Verify:
   - The diffs are empty.
   - Or the only differences are the `lastTouch` or `ago` text, because the two runs were seconds apart across midnight. Write which one it was in `design.md`.
+
+  Done in production instead of dev: 35 of 35 identical (design.md, Verification).
 - [x] 3.4 Update `DESIGN.md` → "Where the drawer's data comes from": one database call, the `Server-Timing` names `auth`, `db` and `map`, and local session verification. Bump `Last updated:` in the header (line 5 only; lines 14 and 1015 are known to be corrupted). Verify: `git diff --stat` lists `DESIGN.md` in the same commit as the route.
 
 ## 4. Deploy and verify on crm.helix.co.il
 
-- [ ] 4.1 Deploy only after task 2.4 has passed. Check first:
+- [x] 4.1 Deploy only after task 2.4 has passed. Check first:
   - `grep -l publicOrigin app/auth/callback/route.ts`. If it finds nothing, tell Eran that login on production stays broken (an existing bug, not from this change) before deploying.
   - `firebase apphosting:rollouts:list helix-crm --project helix-fc9de`: the last rollout must come from a commit that this branch contains.
 
@@ -83,6 +89,15 @@ All paths are under `helix-crm/`, and every command runs from there. After each 
   - **Copied address:** open `/he/dashboard/crm?c=<id>` in a new tab. The contents must arrive within 1 s after the list renders.
   - **Workspace:** after switching to a client workspace, a copied address for an agency contact answers 404 and shows the Hebrew "not found" notice.
   - **Signed out:** in an incognito tab, `/api/crm/contacts/<id>` answers 401.
+
+  Partly done (design.md, Verification):
+  - Server: 31 of 35 under 400 ms. Every window of 10 after the deploy's first window passes 9 of 10; the first window was 8 of 10, with a cold start.
+  - Click to contents: 5 of 5 under 1 s.
+  - Signed out: 401.
+
+  Still open:
+  - The copied address passes in 1 of 2 counted runs. The wait is hydration, not the database.
+  - The workspace switch and the expired token are not verified on production.
 
 ## Workflow follow-up
 

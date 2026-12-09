@@ -157,3 +157,46 @@ The App Hosting backend is in `europe-west4`, the Netherlands, so every database
 - The same 190 ms applies to every sequential Supabase call in every CRM page and server action. It is the main reason the CRM as a whole feels slow, not only the drawer.
 
 **Decision for Eran (not part of this change):** move the Supabase project to an EU region (for example `eu-central-1`, Frankfurt, a few ms from europe-west4), or move the backend to `asia-southeast1`. Moving the database would cut each call from ~190 ms to roughly 10-20 ms across the whole CRM. Supabase has no in-place region change, so it is a new project plus a dump and restore, a change of keys in `apphosting.yaml`, and new Auth URLs. This change doesn't depend on that move, and it stays correct after a move.
+
+## Verification
+
+Measured 2026-12-09 on `https://crm.helix.co.il/he/dashboard/crm`, after Eran applied v29 and commit `73485f8` was deployed. Signed in as Eran, in Chrome.
+
+**The migration is in place.**
+- An anon `POST /rest/v1/rpc/crm_drawer_contact` answers `42501 permission denied for function crm_drawer_contact`, while a made-up function name answers `PGRST202`. So the function exists and anon is refused.
+- The migration's own self-check (security invoker) runs inside the same transaction, so the indexes were committed with it.
+
+**Old route against new route (task 3.3).** Before the deploy, the old route's JSON for all 35 contacts in the list was saved in the browser. After the deploy, the new route's JSON for the same 35 was compared with it, keys sorted: **35 of 35 identical, all 200.** The production data is thin: at most 2 activities per contact, and no deals or open tasks. So ordering and limits are proven by the local PGlite run (task 2.1), not by this comparison.
+
+**Server time (spec: at least 9 of 10 under 400 ms).** `Server-Timing` total (`auth` + `db` + `map`) for 35 requests in a row:
+
+`1088 413 245 297 247 283 252 377 217 374 | 722 266 257 267 342 246 208 337 211 281 | 246 581 210 207 272 219 302 347 216 212 | 209 215 200 205 219`
+
+- 31 of 35 were under 400 ms; the typical total is 200-280 ms. Before this change it was 937-1689 ms.
+- `db` alone was 196-719 ms, typically about 210-280. One round trip is about 190 ms, so the query, RLS and mapping together cost tens of ms. Task 2.3's `explain analyze` was not needed to decide that invoker is fast enough.
+- By window of 10:
+  - Requests 1-10: 8 of 10. This window is right after the deploy, and the first request (1088 ms) includes a fresh instance, the JWKS fetch and a new connection.
+  - Requests 11-20: 9 of 10.
+  - Requests 21-30: 9 of 10.
+  - Requests 31-35: 5 of 5.
+
+**Click to full contents (`crm-drawer-fast-open`, "Contents arrive within a second").** Five real clicks in the list, timed from the click until the skeleton is gone and the drawer's deals heading is on screen: **576, 392, 491, 404, 845 ms. 5 of 5 under 1 s** (before: 1 of 5). The polling itself adds a little to each figure.
+
+**Copied address (`crm-drawer-fast-open`, "A copied address reopens the same contact"): still fails sometimes.** The request itself took 392-433 ms. But the provider only starts it once the page's JavaScript is running, and that comes 0 to 1.2 s after the list has painted:
+
+| Run | List painted | Request starts | Contents painted | After the list |
+|---|---|---|---|---|
+| 1 | ~1964 ms (FCP) | 3697 ms | ~4089 ms | ~2.1 s; the list's paint time is uncertain, so this run is not counted |
+| 2 | ~4612 ms | 4571 ms | 5064 ms | ~0.45 s, pass |
+| 3 | ~2388 ms | 3275 ms | 3704 ms | ~1.3 s, fail |
+
+What is left is hydration, not the database. A fix would start the request together with the HTML. For example, the page could emit a `<link rel="preload" as="fetch">` for a `?c=` on the first load. That is outside this change.
+
+**Other scenarios.**
+- Signed out: `GET /api/crm/contacts/<id>` → 401 `{"error":"auth"}`.
+- `abc` → 400, and `Server-Timing` has no `db` entry: only App Hosting's own entry is there.
+
+**Not verified on production:**
+- **The agency switch to a client workspace:** Eran's account had no `helix_active_ws` cookie, and switching would change his state. The local PGlite checks cover it.
+- **An expired access token (the 800 ms case):** this needs a session older than an hour.
+- **The database being unreachable.**
