@@ -120,3 +120,44 @@ Measured 2026-12-09 on `https://crm.helix.co.il/he/dashboard/crm`, signed in, Ch
 - Practically the whole wait is that one server request, so the time goes to the server's waterfall and not to the browser.
 - The loading skeleton (`loading.tsx`) did **not** appear in any of the five opens. The suspicion from the exploration is ruled out.
 - Closing with the close control: one `_rsc` request of **2809 ms**, and the drawer only leaves after it returns, since it closes when `contact` becomes null.
+
+## Verification
+
+Measured 2026-12-09 on `https://crm.helix.co.il/he/dashboard/crm` after deploying commit `5d740b2` (rollout complete), signed in, the same Chrome as the baseline.
+
+| Open | Name in header | Full contents | Request for `/api/crm/contacts/:id` |
+|---|---|---|---|
+| 1 | 18 ms | 2118 ms | 2086 ms |
+| 2 | 15 ms | 2259 ms | 2233 ms |
+| 3 | 13 ms | 1579 ms | 1559 ms |
+| 4 | 8 ms | 1586 ms | 1565 ms |
+| 5 | 16 ms | 987 ms | 961 ms |
+
+Server-Timing on four more direct requests: `auth` 184-546 ms, `ws` 184-528 ms, `data` 508-568 ms; 937-1689 ms in total. One Supabase round trip from the europe-west4 backend costs about 190 ms. The parallel batch (`data`) costs 2-3 of them, likely because each parallel request opens its own connection.
+
+**Passed:**
+- The header within 100 ms (8-18 ms).
+- No request for the home page on open (0 `_rsc` requests on opens 2-5; the 6 on open 1 are the page's own nav prefetches that were still in flight after load).
+- Close: the URL clears immediately with 0 requests, and focus returns to the row.
+- Back: closes with 0 `_rsc` requests.
+- Forward: reopens the same contact with one contents request.
+
+**Failed:**
+- "Contents arrive within a second": 1 of 5, not 4 of 5.
+- "A copied address reopens the same contact": the contents arrived 1979 ms after the list rendered, not within 1 s.
+
+The remaining time is round trips to Supabase (Auth `getUser`, the workspace lookup, the batch), not the page.
+
+**Not verified yet:**
+- A→B before the reply arrives
+- offline and retry
+- an expired session
+- a contact deleted meanwhile
+- Supabase down
+- opening from the tasks screen and the command palette
+- 390px
+- reduced motion
+- mixed-direction header while loading
+- a logged call showing in the timeline within 2 s
+- edited details
+- a failed re-read after an edit
