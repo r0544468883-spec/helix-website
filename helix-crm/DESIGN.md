@@ -2,7 +2,7 @@
 
 > Source of truth for design decisions inside the **software** (`helix-crm/`).
 > The marketing site has its own system: `../DESIGN.md` (light theme) and `../EFFECTS.md` (the 60-effect marketing library).
-> **They are not interchangeable.** The CRM is light by default, dark by choice; dense and quiet. Last updated: 2026-12-09 (contact drawer loads itself: instant header, loading and error states)
+> **They are not interchangeable.** The CRM is light by default, dark by choice; dense and quiet. Last updated: 2026-12-09 (contact drawer contents in one database call)
 
 ### How this doc is used (standing rule)
 
@@ -384,6 +384,8 @@ A contact opens **beside** the list, never instead of it. `Drawer` from `lib/mot
 ```
 
 **Where the drawer's data comes from** (since 2026-12-09). The open contact is `?c=<id>` in the URL, written with the browser's own `history.pushState` / `replaceState`, so opening, switching and closing never ask the server for the home page. `CrmDrawerProvider` follows `useSearchParams()` and loads the contents from `GET /api/crm/contacts/:id` (`lib/crm-drawer-data.ts`, the one place that scopes them to the workspace). Before, every open rebuilt the whole home screen on the server: 2.0-3.1 s per open and 2.8 s per close, measured on crm.helix.co.il. The header does not wait for that request: it opens from what the list row already knew (name, status chip, role, company), passed to the provider as `previews`. A contact the list did not load (beyond the 200 cap, or an id from elsewhere) opens only once its contents arrive, so a "not found" never flashes a drawer.
+
+The route makes one database call and, normally, no Auth call (since 2026-12-09, openspec `crm-drawer-single-roundtrip`). The Supabase project is in ap-southeast-1 and the backend in europe-west4, so each call costs about 190 ms, and chaining calls is what made the drawer slow. `crm_drawer_contact(contact, active_ws)` (migration v29, security invoker, so RLS still applies) resolves the workspace exactly as `getWorkspace()` steps 1-2 do and returns the contact, deals, the 50 newest activities, the last status move and up to 50 open tasks as one JSON. `getClaims()` verifies the ES256 session locally. `Server-Timing` reports `auth`, `db` and `map`, and the server target is under 400 ms. All words and dates are still made in TypeScript (`mapDrawerContact`), with the home rows' formulas.
 
 ```txt
 loading   header   name + chip + role · company from the row's preview; no day count yet

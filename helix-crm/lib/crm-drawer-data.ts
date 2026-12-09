@@ -3,8 +3,10 @@ import { scoreTier, scoreSignals } from '@/lib/crm-score';
 import { statusDays, daysBetweenIso, todayInIsrael } from '@/lib/crm-dates';
 import type { DrawerContact } from '@/components/CrmContactDrawer';
 
-// The one place that builds an open contact's drawer. Every read is scoped to the
-// caller's workspace here; RLS is the backstop, not the filter.
+// The one place that builds an open contact's drawer. The reads are one database
+// call (crm_drawer_contact, migration v29) scoped to the caller's workspace; RLS is
+// the backstop, not the filter. The words and dates are made here, in TypeScript,
+// with the same formulas as the home rows.
 
 /** A malformed id must not reach Postgres as a uuid comparison. */
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -29,82 +31,101 @@ function daysAgoInIsrael(iso: string, locale: string): string {
   return rtf.format(-Math.floor(days / 30), 'month');
 }
 
+/** The contact row as `crm_drawer_contact` returns it (migration v29). */
+type DrawerRow = {
+  id: string;
+  full_name: string;
+  role_title: string | null;
+  email: string | null;
+  phone: string | null;
+  linkedin_url: string | null;
+  status: string;
+  score: number;
+  created_at: string | null;
+  company_id: string | null;
+  source: string | null;
+  notes: string | null;
+  last_activity_at: string | null;
+  is_business: boolean;
+  company_name: string | null;
+};
+
+/** What `crm_drawer_contact` returns for a contact of the caller's workspace. */
+export type DrawerJson = {
+  contact: DrawerRow;
+  deals: DrawerContact['deals'];
+  activities: DrawerContact['activities'];
+  last_status_at: string | null;
+  tasks: { id: string; title: string; due_date: string | null }[];
+};
+
 /**
- * One contact's drawer, or null when the id is not a contact of this workspace.
- * The contact and its four related reads run in one batch: every read filters on the
- * workspace, so a contact from elsewhere brings back nothing at all.
+ * One contact's drawer as the database returns it, or null when the id is not a contact
+ * of the caller's workspace. One call: the function resolves the workspace (the
+ * switched-to one if the caller still has a role there, else their oldest membership)
+ * and returns the contact with its deals, timeline, last status move and open tasks.
+ * It runs as the caller, so RLS still applies. `activeWs` is the `helix_active_ws`
+ * cookie, already checked against UUID_RE (null otherwise). Map it with
+ * mapDrawerContact.
  */
-export async function loadDrawerContact(
+export async function readDrawerJson(
   supabase: SupabaseClient,
-  workspaceId: string,
   id: string,
-  locale: string,
-  neverTouched: string,
-): Promise<DrawerContact | null> {
+  activeWs: string | null,
+): Promise<DrawerJson | null> {
   if (!UUID_RE.test(id)) return null;
-
-  const [{ data: one, error: oneErr }, dealsRes, actsRes, moveRes, tasksRes] = await Promise.all([
-    supabase
-      .from('crm_contacts')
-      .select('id, full_name, role_title, email, phone, linkedin_url, status, score, created_at, company_id, source, notes, last_activity_at, is_business, crm_companies(name)')
-      .eq('id', id).eq('workspace_id', workspaceId).maybeSingle(),
-    supabase.from('crm_deals').select('id, title, value, stage, status').eq('contact_id', id).eq('workspace_id', workspaceId).order('created_at', { ascending: false }),
-    supabase.from('crm_activities').select('id, type, body, created_at').eq('contact_id', id).eq('workspace_id', workspaceId).order('created_at', { ascending: false }).limit(50),
-    // The newest status change, for "N days in this status". Only rows a signed-in
-    // user wrote count: the public API writes activities with no owner and any type.
-    supabase.from('crm_activities').select('created_at').eq('contact_id', id).eq('workspace_id', workspaceId).eq('type', 'status').not('owner_id', 'is', null).order('created_at', { ascending: false }).limit(1).maybeSingle(),
-    // The next step and what is behind it, in the home row's order.
-    supabase.from('crm_tasks').select('id, title, due_date').eq('contact_id', id).eq('workspace_id', workspaceId).eq('status', 'open').order('due_date', { ascending: true, nullsFirst: false }).order('created_at', { ascending: true }).limit(50),
-  ]);
+  const { data, error } = await supabase.rpc('crm_drawer_contact', { p_contact: id, p_active_ws: activeWs });
   // A failed read is an error, never a silent "not found" or a half-empty drawer.
-  const failed = oneErr ?? dealsRes.error ?? actsRes.error ?? moveRes.error ?? tasksRes.error;
-  if (failed) throw new Error(failed.message);
-  if (!one) return null;
+  if (error) throw new Error(error.message);
+  return (data as DrawerJson | null) ?? null;
+}
 
-  const dls = dealsRes.data ?? [];
+/** The function's JSON as the drawer's shape. All words and dates are made here. */
+export function mapDrawerContact(json: DrawerJson, locale: string, neverTouched: string): DrawerContact {
+  const one = json.contact;
+  const dls = json.deals ?? [];
   const todayIso = new Date().toISOString().slice(0, 10);
   const dayMonth = new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'he-IL', { day: 'numeric', month: 'numeric' });
   // "3.9.2026": the date a contact was added, on Israel's calendar.
   const addedDate = new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'he-IL', { day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'Asia/Jerusalem' });
-  const cRel = one.crm_companies as unknown;
 
   return {
-    id: one.id as string,
-    full_name: one.full_name as string,
-    role_title: (one.role_title as string) ?? null,
-    company: (Array.isArray(cRel) ? (cRel[0] as { name: string } | undefined)?.name : (cRel as { name: string } | null)?.name) ?? null,
-    email: (one.email as string) ?? null,
-    phone: (one.phone as string) ?? null,
-    linkedin_url: (one.linkedin_url as string) ?? null,
-    status: one.status as string,
-    score: one.score as number,
-    statusDays: statusDays(one.status as string, (moveRes.data?.created_at as string | undefined) ?? null, (one.created_at as string) ?? null),
+    id: one.id,
+    full_name: one.full_name,
+    role_title: one.role_title ?? null,
+    company: one.company_name ?? null,
+    email: one.email ?? null,
+    phone: one.phone ?? null,
+    linkedin_url: one.linkedin_url ?? null,
+    status: one.status,
+    score: one.score,
+    statusDays: statusDays(one.status, json.last_status_at ?? null, one.created_at ?? null),
     // Due text and overdue use the home row's own formula, so the two say the same thing.
-    tasks: ((tasksRes.data ?? []) as { id: string; title: string; due_date: string | null }[]).map((k) => ({
+    tasks: (json.tasks ?? []).map((k) => ({
       id: k.id,
       title: k.title,
       due_date: k.due_date,
       due: k.due_date ? dayMonth.format(new Date(`${k.due_date}T12:00:00Z`)) : null,
       overdue: !!k.due_date && k.due_date < todayIso,
     })),
-    deals: dls as DrawerContact['deals'],
-    activities: (actsRes.data ?? []) as DrawerContact['activities'],
-    company_id: (one.company_id as string) ?? null,
-    source: (one.source as string) ?? null,
-    notes: (one.notes as string) ?? null,
+    deals: dls,
+    activities: json.activities ?? [],
+    company_id: one.company_id ?? null,
+    source: one.source ?? null,
+    notes: one.notes ?? null,
     added: one.created_at
-      ? { date: addedDate.format(new Date(one.created_at as string)), ago: daysAgoInIsrael(one.created_at as string, locale) }
+      ? { date: addedDate.format(new Date(one.created_at)), ago: daysAgoInIsrael(one.created_at, locale) }
       : null,
-    lastTouch: relativeDays((one.last_activity_at as string) ?? null, locale, neverTouched),
-    tier: scoreTier(one.score as number),
+    lastTouch: relativeDays(one.last_activity_at ?? null, locale, neverTouched),
+    tier: scoreTier(one.score),
     signals: scoreSignals({
-      is_business: one.is_business as boolean,
-      company_id: (one.company_id as string) ?? null,
-      status: one.status as string,
-      phone: (one.phone as string) ?? null,
-      linkedin_url: (one.linkedin_url as string) ?? null,
-      last_activity_at: (one.last_activity_at as string) ?? null,
-      hasOpenDeal: (dls as { status: string }[]).some((d) => d.status === 'open'),
+      is_business: one.is_business,
+      company_id: one.company_id ?? null,
+      status: one.status,
+      phone: one.phone ?? null,
+      linkedin_url: one.linkedin_url ?? null,
+      last_activity_at: one.last_activity_at ?? null,
+      hasOpenDeal: dls.some((d) => d.status === 'open'),
     }),
   };
 }
