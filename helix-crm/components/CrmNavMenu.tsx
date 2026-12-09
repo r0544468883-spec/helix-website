@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   Menu, X, Contact, Users, KeyRound, Workflow, CheckSquare, BarChart3, LayoutGrid,
-  TrendingUp, Clock, Mail, Briefcase, Lightbulb, Megaphone, Settings, ChevronDown, Sparkles, Building2, KanbanSquare, Target, SlidersHorizontal,
+  TrendingUp, Clock, Mail, Briefcase, Lightbulb, Megaphone, Settings, ChevronDown, Sparkles, Building2, KanbanSquare, Target, SlidersHorizontal, GraduationCap,
 } from 'lucide-react';
 import { Drawer } from '@/lib/motion/Drawer';
 import { getDict, dirOf } from '@/lib/i18n';
@@ -58,6 +58,7 @@ function useMenu(locale: string) {
         { href: `${base}/automations`, label: t.automations, Icon: Workflow },
         { href: `${base}/crm/team`, label: t.team, Icon: Users },
         { href: `${base}/crm/api`, label: t.apiLink, Icon: KeyRound },
+        { href: `${base}/crm/guide`, label: locale === 'en' ? 'Getting started' : 'מדריך התחלה', Icon: GraduationCap },
       ],
     },
   ];

@@ -11,17 +11,18 @@ const DISMISS_KEY = 'crm_onboarding_dismissed';
 // still sees it), until they dismiss it — the dismissal persists so veterans
 // never see it again. `hasLeads` tailors the opener to "your first lead already
 // arrived from the community".
-export default function CrmOnboarding({ locale, base, hasLeads = false }: { locale: string; base: string; hasLeads?: boolean }) {
+export default function CrmOnboarding({ locale, base, hasLeads = false, always = false }: { locale: string; base: string; hasLeads?: boolean; always?: boolean }) {
   const he = locale !== 'en';
   const [hidden, setHidden] = useState(false);
   useEffect(() => {
+    if (always) return; // the guide page shows it unconditionally, with no X
     try { if (localStorage.getItem(DISMISS_KEY)) setHidden(true); } catch { /* ignore */ }
-  }, []);
+  }, [always]);
   function dismiss() {
     try { localStorage.setItem(DISMISS_KEY, '1'); } catch { /* ignore */ }
     setHidden(true);
   }
-  if (hidden) return null;
+  if (hidden && !always) return null;
 
   const t = he
     ? {
@@ -54,8 +55,10 @@ export default function CrmOnboarding({ locale, base, hasLeads = false }: { loca
   return (
     <div className="relative bg-surface border border-border rounded-2xl p-5 md:p-6 mb-6 overflow-hidden">
       <div className="absolute -top-16 -end-16 size-40 rounded-full bg-brand/10 blur-2xl pointer-events-none" aria-hidden />
-      <button type="button" onClick={dismiss} aria-label={t.dismiss}
-        className="absolute top-3 end-3 text-ink-muted hover:text-ink transition"><X size={18} /></button>
+      {!always && (
+        <button type="button" onClick={dismiss} aria-label={t.dismiss}
+          className="absolute top-3 end-3 text-ink-muted hover:text-ink transition"><X size={18} /></button>
+      )}
       <div className="relative flex items-center gap-2.5 mb-1.5">
         <span className="grid place-items-center size-9 rounded-xl bg-brand text-white shrink-0"><Sparkles size={18} aria-hidden /></span>
         <h2 className="font-display text-[19px] md:text-[21px] font-extrabold tracking-tight">{t.title}</h2>
