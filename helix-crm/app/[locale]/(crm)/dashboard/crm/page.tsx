@@ -1,51 +1,32 @@
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { getDict, plural } from '@/lib/i18n';
-import { scoreTier, scoreSignals } from '@/lib/crm-score';
+import { scoreTier } from '@/lib/crm-score';
 import { needsTouch } from '@/lib/crm-status';
-import { statusDays, daysBetweenIso, todayInIsrael } from '@/lib/crm-dates';
+import { relativeDays } from '@/lib/crm-drawer-data';
 import { getWorkspace, listAccessibleWorkspaces, canWrite } from '@/lib/crm-workspace';
 import CrmAddContact from '@/components/CrmAddContact';
 import CrmDealBoard from '@/components/CrmDealBoard';
 import CrmContactList, { type ListContact } from '@/components/CrmContactList';
 import CrmWorkspaceSwitcher from '@/components/CrmWorkspaceSwitcher';
-import CrmContactDrawer, { type DrawerContact } from '@/components/CrmContactDrawer';
+import CrmContactDrawer from '@/components/CrmContactDrawer';
+import CrmDrawerProvider, { CrmDrawerNotFound, type DrawerPreview } from '@/components/CrmDrawerProvider';
 import CrmOnboarding from '@/components/CrmOnboarding';
 import CrmContactStatusBoard from '@/components/CrmContactStatusBoard';
 
 export const dynamic = 'force-dynamic';
 
 type Params = Promise<{ locale: string }>;
-type Search = Promise<{ c?: string; view?: string }>;
+// ?c=<id> is the open contact. The page never reads it: the drawer loads itself in
+// the browser (CrmDrawerProvider), so opening a contact does not rebuild this page.
+type Search = Promise<{ view?: string }>;
 
 // How many contacts the board loads. Above this the list discloses that it is capped.
 const CONTACT_LIMIT = 200;
-// A malformed id must not reach Postgres as a uuid comparison.
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const DAY_MS = 86_400_000;
-
-// Computed here, on the server, so the row text does not differ between server and
-// browser clocks. Day granularity: stale by at most one page load.
-function relativeDays(iso: string | null, locale: string, never: string): string {
-  if (!iso) return never;
-  const days = Math.floor((Date.now() - new Date(iso).getTime()) / DAY_MS);
-  const rtf = new Intl.RelativeTimeFormat(locale === 'en' ? 'en' : 'he', { numeric: 'auto' });
-  if (days < 60) return rtf.format(-Math.max(0, days), 'day');
-  return rtf.format(-Math.floor(days / 30), 'month');
-}
-
-// How long ago a contact was added, in Israeli calendar days: added at 23:30 on the
-// 3rd is three days old on the 6th, whatever zone the server runs in.
-function daysAgoInIsrael(iso: string, locale: string): string {
-  const days = Math.max(0, daysBetweenIso(todayInIsrael(new Date(iso)), todayInIsrael()));
-  const rtf = new Intl.RelativeTimeFormat(locale === 'en' ? 'en' : 'he', { numeric: 'auto' });
-  if (days < 60) return rtf.format(-days, 'day');
-  return rtf.format(-Math.floor(days / 30), 'month');
-}
 
 export default async function CrmPage({ params, searchParams }: { params: Params; searchParams: Search }) {
   const { locale } = await params;
-  const { c: openId, view } = await searchParams;
+  const { view } = await searchParams;
   const boardView = view === 'board';
   const base = `/${locale}/dashboard`;
   const t = getDict(locale);
@@ -62,7 +43,7 @@ export default async function CrmPage({ params, searchParams }: { params: Params
     );
   }
 
-  const [{ data: contactsData, count: contactCount }, { data: dealsData }, { data: companiesData }, tasksRes] = await Promise.all([
+  const [{ data: contactsData, count: contactCount }, { data: dealsData }, { data: companiesData }, tasksRes, workspaces, { data: contactViewsData }] = await Promise.all([
     supabase.from('crm_contacts').select('id, full_name, email, phone, role_title, status, score, source, company_id, last_activity_at, created_at, crm_companies(name)', { count: 'exact' }).eq('workspace_id', ws.workspaceId).order('score', { ascending: false }).limit(CONTACT_LIMIT),
     supabase.from('crm_deals').select('id, title, value, currency, stage, status, contact_id, crm_contacts(full_name)').eq('workspace_id', ws.workspaceId).order('created_at', { ascending: false }).limit(200),
     supabase.from('crm_companies').select('id, name').eq('workspace_id', ws.workspaceId).order('name'),
@@ -71,6 +52,11 @@ export default async function CrmPage({ params, searchParams }: { params: Params
     // Earliest due first, undated last, and the older of two equal ones first: the
     // drawer's next step uses the same order, so the row and the drawer agree.
     supabase.from('crm_tasks').select('contact_id, title, due_date').eq('workspace_id', ws.workspaceId).eq('status', 'open').not('contact_id', 'is', null).order('due_date', { ascending: true, nullsFirst: false }).order('created_at', { ascending: true }).limit(1000),
+    listAccessibleWorkspaces({ id: user.id }),
+    // Saved views for the contacts board (only needed when the board view is shown).
+    boardView
+      ? supabase.from('crm_saved_views').select('id, name, filters').eq('workspace_id', ws.workspaceId).eq('scope', 'contacts').order('position')
+      : Promise.resolve({ data: [] as { id: string; name: string; filters: Record<string, unknown> }[] }),
   ]);
 
   // A failed task lookup costs the task line, never the list.
@@ -93,11 +79,6 @@ export default async function CrmPage({ params, searchParams }: { params: Params
     last_activity_at: string | null; created_at: string | null;
   }[];
 
-  // Saved views for the contacts board (only needed when the board view is shown).
-  const { data: contactViewsData } = boardView
-    ? await supabase.from('crm_saved_views').select('id, name, filters').eq('workspace_id', ws.workspaceId).eq('scope', 'contacts').order('position')
-    : { data: [] as { id: string; name: string; filters: Record<string, unknown> }[] };
-
   const deals = (dealsData ?? []).map((d: Record<string, unknown>) => ({
     ...d,
     contactName: Array.isArray(d.crm_contacts) ? (d.crm_contacts[0] as { full_name: string } | undefined)?.full_name : (d.crm_contacts as { full_name: string } | null)?.full_name,
@@ -107,77 +88,11 @@ export default async function CrmPage({ params, searchParams }: { params: Params
   const tc = t.crm;
   const readOnly = !canWrite(ws.role);
 
-  // ?c=<id> opens a contact beside the list. Rendered here, on the server, so the
-  // workspace check lives in one place and back/forward work for free.
-  let drawerContact: DrawerContact | null = null;
-  let drawerMissing = false;
-  if (openId) {
-    if (!UUID_RE.test(openId)) {
-      drawerMissing = true;
-    } else {
-      const { data: one } = await supabase
-        .from('crm_contacts')
-        .select('id, full_name, role_title, email, phone, linkedin_url, status, score, created_at, company_id, source, notes, last_activity_at, is_business, crm_companies(name)')
-        .eq('id', openId).eq('workspace_id', ws.workspaceId).maybeSingle();
-      if (!one) {
-        drawerMissing = true;
-      } else {
-        const [{ data: dls }, { data: acts }, { data: lastMove }, { data: openTasks }] = await Promise.all([
-          supabase.from('crm_deals').select('id, title, value, stage, status').eq('contact_id', openId).eq('workspace_id', ws.workspaceId).order('created_at', { ascending: false }),
-          supabase.from('crm_activities').select('id, type, body, created_at').eq('contact_id', openId).eq('workspace_id', ws.workspaceId).order('created_at', { ascending: false }).limit(50),
-          // The newest status change, for "N days in this status". Only rows a signed-in
-          // user wrote count: the public API writes activities with no owner and any type.
-          supabase.from('crm_activities').select('created_at').eq('contact_id', openId).eq('workspace_id', ws.workspaceId).eq('type', 'status').not('owner_id', 'is', null).order('created_at', { ascending: false }).limit(1).maybeSingle(),
-          // The next step and what is behind it, in the home row's order.
-          supabase.from('crm_tasks').select('id, title, due_date').eq('contact_id', openId).eq('workspace_id', ws.workspaceId).eq('status', 'open').order('due_date', { ascending: true, nullsFirst: false }).order('created_at', { ascending: true }).limit(50),
-        ]);
-        const cRel = one.crm_companies as unknown;
-        drawerContact = {
-          id: one.id as string,
-          full_name: one.full_name as string,
-          role_title: (one.role_title as string) ?? null,
-          company: (Array.isArray(cRel) ? (cRel[0] as { name: string } | undefined)?.name : (cRel as { name: string } | null)?.name) ?? null,
-          email: (one.email as string) ?? null,
-          phone: (one.phone as string) ?? null,
-          linkedin_url: (one.linkedin_url as string) ?? null,
-          status: one.status as string,
-          score: one.score as number,
-          // On the server, like the rows' last-touch text, so the two renders agree.
-          statusDays: statusDays(one.status as string, (lastMove?.created_at as string | undefined) ?? null, (one.created_at as string) ?? null),
-          // Due text and overdue use the home row's own formula, so the two say the same thing.
-          tasks: ((openTasks ?? []) as { id: string; title: string; due_date: string | null }[]).map((k) => ({
-            id: k.id,
-            title: k.title,
-            due_date: k.due_date,
-            due: k.due_date ? dayMonth.format(new Date(`${k.due_date}T12:00:00Z`)) : null,
-            overdue: !!k.due_date && k.due_date < todayIso,
-          })),
-          deals: (dls ?? []) as DrawerContact['deals'],
-          activities: (acts ?? []) as DrawerContact['activities'],
-          // The details region. Its dates and words are computed here, with the rows'
-          // own clock, so the drawer and the list say the same thing.
-          company_id: (one.company_id as string) ?? null,
-          source: (one.source as string) ?? null,
-          notes: (one.notes as string) ?? null,
-          added: one.created_at
-            ? { date: addedDate.format(new Date(one.created_at as string)), ago: daysAgoInIsrael(one.created_at as string, locale) }
-            : null,
-          lastTouch: relativeDays((one.last_activity_at as string) ?? null, locale, tc.neverTouched),
-          tier: scoreTier(one.score as number),
-          signals: scoreSignals({
-            is_business: one.is_business as boolean,
-            company_id: (one.company_id as string) ?? null,
-            status: one.status as string,
-            phone: (one.phone as string) ?? null,
-            linkedin_url: (one.linkedin_url as string) ?? null,
-            last_activity_at: (one.last_activity_at as string) ?? null,
-            hasOpenDeal: ((dls ?? []) as { status: string }[]).some((d) => d.status === 'open'),
-          }),
-        };
-      }
-    }
-  }
-  const workspaces = await listAccessibleWorkspaces({ id: user.id });
+  // What each row already knows, so a contact's drawer opens with its header filled
+  // before its contents arrive.
+  const previews: Record<string, DrawerPreview> = Object.fromEntries(
+    contacts.map((c) => [c.id, { full_name: c.full_name, status: c.status, role_title: c.role_title, company: c.company ?? null }]),
+  );
 
   // דשבורד CRM — מדדים
   const hotCount = contacts.filter((c) => scoreTier(c.score) === 'hot').length;
@@ -232,6 +147,7 @@ export default async function CrmPage({ params, searchParams }: { params: Params
   const switcherShown = workspaces.length > 1;
 
   return (
+    <CrmDrawerProvider locale={locale} previews={previews}>
     <div className="max-w-[1100px] mx-auto px-5 md:px-10 pt-8 pb-16">
       {/* Work first: a compact header, one line of figures, then the people. */}
       <div className="flex items-center justify-between flex-wrap gap-3">
@@ -251,9 +167,7 @@ export default async function CrmPage({ params, searchParams }: { params: Params
         <p role="status" className="text-ink-secondary text-[13px] bg-surface border border-border rounded-xl px-4 py-3 mb-6">{tc.readonlyNotice}</p>
       )}
 
-      {drawerMissing && (
-        <p role="status" className="text-ink-muted text-[13px] bg-surface border border-border rounded-xl px-4 py-3 mb-6">{tc.contactNotFound}</p>
-      )}
+      <CrmDrawerNotFound text={tc.contactNotFound} />
 
       {!readOnly && (contactCount ?? 0) <= 5 && <CrmOnboarding locale={locale} base={`/${locale}/dashboard`} hasLeads={(contactCount ?? 0) > 0} />}
 
@@ -286,7 +200,8 @@ export default async function CrmPage({ params, searchParams }: { params: Params
         <CrmDealBoard locale={locale} deals={deals} contacts={contacts.map((c) => ({ id: c.id, name: c.full_name }))} readOnly={readOnly} t={tc} />
       </div>
 
-      <CrmContactDrawer locale={locale} contact={drawerContact} companies={companies} readOnly={readOnly} t={tc} />
+      <CrmContactDrawer locale={locale} companies={companies} readOnly={readOnly} t={tc} />
     </div>
+    </CrmDrawerProvider>
   );
 }

@@ -7,6 +7,7 @@ import { plural } from '@/lib/i18n';
 import { crmSetNextStep, crmUpdateTask } from '@/app/crm-actions';
 import { withTimeout, failureText } from '@/lib/use-status-change';
 import { addDaysIso, todayInIsrael } from '@/lib/crm-dates';
+import { useCrmDrawerOptional } from '@/components/CrmDrawerProvider';
 
 /** An open task of the contact. `due` is day/month, pre-formatted on the server. */
 export type DrawerTask = { id: string; title: string; due_date: string | null; due: string | null; overdue: boolean };
@@ -60,6 +61,8 @@ export default function CrmNextStep({
   onOfferDone?: () => void;
   t: Dict['crm'];
 }) {
+  // After a save, the drawer reads this person again so it shows what was stored.
+  const drawer = useCrmDrawerOptional();
   // A reminder marked done leaves at once; it comes back if the save fails.
   const [hidden, setHidden] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
@@ -114,6 +117,7 @@ export default function CrmNextStep({
         setEditing(false);
         setAdding(false);
         onOfferDone?.();
+        drawer?.reload();
         return;
       }
       setMsg(res && 'error' in res && res.error === 'timeout' ? t.saveTimeout : failureText(res, t.nextStepFailed, t));
@@ -132,7 +136,9 @@ export default function CrmNextStep({
       if (!res || !('ok' in res) || !res.ok) {
         setHidden(null);
         setMsg(failureText(res, t.nextStepDoneFailed, t));
+        return;
       }
+      drawer?.reload();
     });
   }
 

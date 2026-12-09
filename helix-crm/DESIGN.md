@@ -2,7 +2,7 @@
 
 > Source of truth for design decisions inside the **software** (`helix-crm/`).
 > The marketing site has its own system: `../DESIGN.md` (light theme) and `../EFFECTS.md` (the 60-effect marketing library).
-> **They are not interchangeable.** The CRM is light by default, dark by choice; dense and quiet. Last updated: 2026-11-19 (added Overview + Tasks + Reports screens)
+> **They are not interchangeable.** The CRM is light by default, dark by choice; dense and quiet. Last updated: 2026-12-09 (contact drawer loads itself: instant header, loading and error states)
 
 ### How this doc is used (standing rule)
 
@@ -382,6 +382,23 @@ A contact opens **beside** the list, never instead of it. `Drawer` from `lib/mot
       deals                      ← CrmDrawerDeals: always there for a writer, even when empty
       timeline                   ← newest first, status and task rows included, or "no activity yet"
 ```
+
+**Where the drawer's data comes from** (since 2026-12-09). The open contact is `?c=<id>` in the URL, written with the browser's own `history.pushState` / `replaceState`, so opening, switching and closing never ask the server for the home page. `CrmDrawerProvider` follows `useSearchParams()` and loads the contents from `GET /api/crm/contacts/:id` (`lib/crm-drawer-data.ts`, the one place that scopes them to the workspace). Before, every open rebuilt the whole home screen on the server: 2.0-3.1 s per open and 2.8 s per close, measured on crm.helix.co.il. The header does not wait for that request: it opens from what the list row already knew (name, status chip, role, company), passed to the provider as `previews`. A contact the list did not load (beyond the 200 cap, or an id from elsewhere) opens only once its contents arrive, so a "not found" never flashes a drawer.
+
+```txt
+loading   header   name + chip + role · company from the row's preview; no day count yet
+          path     <div aria-hidden class="mt-3 h-11 rounded-2xl bg-soft motion-safe:animate-pulse">
+          body     role="status" aria-busy aria-label={drawerLoading}, in the real shape:
+                   5 label/value rows (h-4 w-16 + h-4 flex-1) · 5 action pills (h-11 w-[72px])
+                   · reminder bar (h-11) · 3 timeline rows (h-10)
+                   every block: rounded-2xl bg-soft motion-safe:animate-pulse
+error     body     role="alert" text-[14px] text-ink-secondary: drawerLoadFailed, or sessionExpired
+                   + retry (not for auth): mt-3 border border-border text-ink-secondary hover:text-ink
+                     px-5 py-2.5 rounded-[10px] min-h-[44px]
+not found the drawer closes, ?c is removed, and contactNotFound shows above the list
+```
+
+The pulse is `motion-safe:` only: under reduced motion the skeleton is still, not blinking. A request gets 10 s, and a reply for someone no longer in the URL is dropped.
 
 The details come first because they answer "who is this" before "what do I do". The bare email / phone / LinkedIn lines they replaced said nothing about what each value was, and the score beside the name was a number nobody could read (2026-09-28).
 

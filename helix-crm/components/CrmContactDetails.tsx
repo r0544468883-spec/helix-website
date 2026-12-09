@@ -9,6 +9,7 @@ import {
 } from '@/lib/crm-contact-fields';
 import { statusKey, isContactStatus } from '@/lib/crm-status';
 import type { DrawerContact } from '@/components/CrmContactDrawer';
+import { useCrmDrawerOptional } from '@/components/CrmDrawerProvider';
 
 /** The form as typed. null means the details are showing, not being edited. */
 export type DetailsDraft = ContactDetailsInput;
@@ -85,6 +86,8 @@ export default function CrmContactDetails({
   setDraft: (d: DetailsDraft | null) => void;
   t: Dict['crm'];
 }) {
+  // After a save, the drawer reads this person again so it shows what was stored.
+  const drawer = useCrmDrawerOptional();
   const [errors, setErrors] = useState<Partial<Record<ContactField, string>>>({});
   const [msg, setMsg] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -172,6 +175,7 @@ export default function CrmContactDetails({
       inFlight.current = false;
       if (res && 'ok' in res && res.ok) {
         setDraft(null);
+        drawer?.reload();
         return;
       }
       if (res && 'field' in res && res.field && res.message) {

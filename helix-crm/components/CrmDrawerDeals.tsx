@@ -5,6 +5,7 @@ import type { Dict } from '@/lib/i18n/he';
 import { Dialog } from '@/lib/motion/Dialog';
 import { crmCreateDeal, crmMoveDeal, crmUpdateDeal } from '@/app/crm-actions';
 import { withTimeout, failureText } from '@/lib/use-status-change';
+import { useCrmDrawerOptional } from '@/components/CrmDrawerProvider';
 
 export type DrawerDeal = { id: string; title: string; value: number; stage: string; status: string };
 
@@ -62,6 +63,8 @@ export default function CrmDrawerDeals({
   onOverlayChange?: (open: boolean) => void;
   t: Dict['crm'];
 }) {
+  // After a save, the drawer reads this person again so it shows what was stored.
+  const drawer = useCrmDrawerOptional();
   const [openId, setOpenId] = useState<string | null>(null);
   const [edit, setEdit] = useState<DealDraft>(NO_DEAL_DRAFT);
   // A stage change shows at once; the stored one arrives with the revalidation.
@@ -108,6 +111,7 @@ export default function CrmDrawerDeals({
       if (res && 'ok' in res && res.ok) {
         setDraft(NO_DEAL_DRAFT);
         setAdding(false);
+        drawer?.reload();
         return;
       }
       setMsg({ at: 'new', text: res && 'error' in res && res.error === 'timeout' ? t.saveTimeout : failureText(res, t.dealSaveFailed, t) });
@@ -126,6 +130,7 @@ export default function CrmDrawerDeals({
         return;
       }
       if (status === 'won') onWon?.({ ...d, stage, status });
+      drawer?.reload();
     });
   }
 
@@ -154,7 +159,9 @@ export default function CrmDrawerDeals({
       inFlight.current = false;
       if (!res || !('ok' in res) || !res.ok) {
         setMsg({ at: d.id, text: res && 'error' in res && res.error === 'timeout' ? t.saveTimeout : failureText(res, t.dealSaveFailed, t) });
+        return;
       }
+      drawer?.reload();
     });
   }
 

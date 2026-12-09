@@ -1,13 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { MessageCircle, Mail, Phone, CalendarDays, StickyNote, X } from 'lucide-react';
 import type { Dict } from '@/lib/i18n/he';
 import { formatDate, dirOf, plural } from '@/lib/i18n';
 import { Drawer } from '@/lib/motion/Drawer';
 import { Dialog } from '@/lib/motion/Dialog';
-import { STATUS_BADGE, type ContactStatus } from '@/lib/crm-status';
+import { STATUS_BADGE, isContactStatus, type ContactStatus } from '@/lib/crm-status';
 import type { ScoreSignal, Tier } from '@/lib/crm-score';
 import { useStatusChange, withTimeout, failureText } from '@/lib/use-status-change';
 import { whatsAppLink } from '@/lib/phone-il';
@@ -18,6 +17,7 @@ import CrmStatusFeedback from '@/components/CrmStatusFeedback';
 import CrmNextStep, { NO_STEP_DRAFT, type DrawerTask, type StepDraft } from '@/components/CrmNextStep';
 import CrmContactDetails, { detailsChanged, type DetailsDraft } from '@/components/CrmContactDetails';
 import CrmDrawerDeals, { NO_DEAL_DRAFT, type DealDraft, type DrawerDeal } from '@/components/CrmDrawerDeals';
+import { useCrmDrawer, type DrawerLoad, type DrawerPreview } from '@/components/CrmDrawerProvider';
 
 export type { DrawerDeal };
 export type DrawerActivity = { id: string; type: string; body: string; created_at: string };
@@ -67,37 +67,41 @@ type Prompt =
   | { kind: 'moveSigned' }
   | null;
 
+/** The header of a drawer opened for someone the list did not know, before anything arrived. */
+const NO_HEAD: DrawerPreview = { full_name: '', status: 'new', role_title: null, company: null };
+
 /** Already signed, paid or a client: a won deal has nothing to ask about the person. */
 const PAST_SIGNED: readonly ContactStatus[] = ['signed', 'paid', 'client'];
 
 /**
  * A contact opens beside the list instead of replacing it. Identity lives in the URL
- * as ?c=<id>, so back closes it and the address is shareable; the contents are
- * rendered by the server, so there is no second place where workspace scoping has to
- * be got right. See DESIGN.md — CRM contact drawer.
+ * as ?c=<id>, so back closes it and the address is shareable. The header opens at
+ * once from what the list row knew; the contents come from /api/crm/contacts/:id,
+ * the one place that scopes them to the workspace (CrmDrawerProvider). See
+ * DESIGN.md — Contact drawer.
  */
 export default function CrmContactDrawer({
   locale,
-  contact,
   companies = [],
   readOnly = false,
   t,
 }: {
   locale: string;
-  contact: DrawerContact | null;
   /** The workspace's companies, for the details form's company field. */
   companies?: { id: string; name: string }[];
   /** viewer role: status, WhatsApp and email controls are omitted, not disabled. */
   readOnly?: boolean;
   t: Dict['crm'];
 }) {
-  const router = useRouter();
-  // Held so the panel still has content while it springs out after `contact` clears.
-  const [last, setLast] = useState<DrawerContact | null>(contact);
-  // Which contact the form belongs to. Every revalidation hands us a NEW contact
-  // object for the SAME person (logging a WhatsApp touch triggers one), and resetting
-  // on object identity would wipe a half-typed email out from under the user.
-  const lastId = useRef<string | null>(contact?.id ?? null);
+  const drawer = useCrmDrawer();
+  const { openId, preview, load } = drawer;
+  // The contents, once they are this person's. While closing (no id in the URL) the
+  // last contents stay, so the panel still has something to show as it springs out.
+  const contact = drawer.contact && (openId === null || drawer.contact.id === openId) ? drawer.contact : null;
+  // Which contact the form belongs to. Every refresh hands us a NEW contact object for
+  // the SAME person (logging a WhatsApp touch triggers one), and resetting on object
+  // identity would wipe a half-typed email out from under the user.
+  const lastId = useRef<string | null>(openId);
   const [waText, setWaText] = useState('');
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
@@ -123,8 +127,21 @@ export default function CrmContactDrawer({
   const inFlight = useRef(false);
   const closeRef = useRef<HTMLButtonElement>(null);
 
-  const open = contact !== null;
-  const c = contact ?? last;
+  // Open at once when the list knew this person; otherwise (a link to someone beyond
+  // the loaded rows) only once there is something to show, so a contact that turns
+  // out not to exist never flashes a drawer.
+  const open = openId !== null && (preview !== null || contact !== null || load.state === 'error');
+  const c = contact;
+  // What the header shows: the contents when they are here, else the row's preview.
+  // Held so the header keeps its text while the panel springs out.
+  const liveHead: DrawerPreview | null = c
+    ? { full_name: c.full_name, status: c.status, role_title: c.role_title, company: c.company }
+    : preview;
+  const lastHead = useRef<DrawerPreview | null>(liveHead);
+  if (liveHead) lastHead.current = liveHead;
+  // A failed load for someone the list did not know still opens, with an empty
+  // header, so the error and its retry have somewhere to show.
+  const head = liveHead ?? lastHead.current ?? (open ? NO_HEAD : null);
 
   // The one prompt the header's line may carry where status and deals meet.
   const [prompt, setPrompt] = useState<Prompt>(null);
@@ -137,8 +154,10 @@ export default function CrmContactDrawer({
   // stored, undoable for 8 seconds, and the one question an exit asks. Shared with
   // the full contact page; the deal prompts are the drawer's own.
   const statusCtl = useStatusChange({
-    locale, contactId: c?.id ?? null, contactName: c?.full_name ?? '', initial: c?.status ?? 'new', t,
+    locale, contactId: c?.id ?? null, contactName: c?.full_name ?? '', initial: c?.status ?? preview?.status ?? 'new', t,
     onChanged: ({ next }) => {
+      // The timeline gains the status row and the day count restarts: read them back.
+      drawer.reload();
       if (skipDealPrompt.current) { skipDealPrompt.current = false; return; }
       const openDeals = (c?.deals ?? []).filter((d) => d.status === 'open');
       if (next === 'proposal' && openDeals.length === 0) setPrompt({ kind: 'openDeal' });
@@ -146,6 +165,7 @@ export default function CrmContactDrawer({
       else if (next === 'signed' && openDeals.length > 1) setPrompt({ kind: 'openDeals', n: openDeals.length });
     },
     onUndone: () => { setPrompt(null); setPromptErr(null); },
+    onStored: () => drawer.reload(),
   });
   const st = statusCtl.status;
   const changeStatus = (next: ContactStatus) => { setPrompt(null); setPromptErr(null); statusCtl.change(next); };
@@ -164,7 +184,8 @@ export default function CrmContactDrawer({
       setPrompt(null);
       startTransition(async () => {
         const res = await withTimeout(crmMoveDeal(id, 'won', locale));
-        if (!res || !('ok' in res) || !res.ok) setPromptErr(failureText(res, t.moveFailed, t));
+        if (!res || !('ok' in res) || !res.ok) { setPromptErr(failureText(res, t.moveFailed, t)); return; }
+        drawer.reload();
       });
     }
   }
@@ -186,11 +207,11 @@ export default function CrmContactDrawer({
     setOfferReminder(false);
   }, [open, clearFeedback]);
 
+  // A different person: every box starts empty. The same person with fresher data
+  // keeps whatever is typed.
   useEffect(() => {
-    if (!contact) return;
-    setLast(contact);
-    if (lastId.current === contact.id) return;   // same person, fresher data
-    lastId.current = contact.id;
+    if (!openId || lastId.current === openId) return;
+    lastId.current = openId;
     setMailMsg(null);
     setWaText('');
     setSubject('');
@@ -206,7 +227,7 @@ export default function CrmContactDrawer({
     setPrompt(null);
     setPromptErr(null);
     setAskDiscard(false);
-  }, [contact]);
+  }, [openId]);
 
   useEffect(() => {
     if (open) closeRef.current?.focus();
@@ -230,12 +251,10 @@ export default function CrmContactDrawer({
   }
 
   function reallyClose() {
-    const id = c?.id;
+    const id = openId ?? c?.id;
     setAskDiscard(false);
     statusCtl.clearFeedback();   // an undo offer does not outlive the drawer
-    // replace, not push: closing should not leave an entry that reopens the drawer
-    // when the user presses back.
-    router.replace(`/${locale}/dashboard/crm`, { scroll: false });
+    drawer.closeContact();
     // Focus goes back to the row that opened the drawer, once it is interactive again.
     if (id) {
       requestAnimationFrame(() => {
@@ -265,6 +284,7 @@ export default function CrmContactDrawer({
       if (res && 'ok' in res && res.ok) {
         setLogText((d) => ({ ...d, [type]: '' }));
         setOpenBox(null);
+        drawer.reload();
         // A conversation just happened: the moment "what next?" makes sense. The CRM
         // asks and never sets a reminder by itself. A note isn't a conversation.
         if ((type === 'call' || type === 'meeting') && c.tasks.length === 0) setOfferReminder(true);
@@ -276,7 +296,11 @@ export default function CrmContactDrawer({
 
   function onWhatsApp() {
     if (!c) return;
-    startTransition(() => { void crmLogWhatsApp({ locale, contact_id: c.id }); });
+    const id = c.id;
+    startTransition(async () => {
+      const res = await crmLogWhatsApp({ locale, contact_id: id });
+      if (res && 'ok' in res && res.ok) drawer.reload();
+    });
   }
 
   function sendEmail() {
@@ -292,6 +316,7 @@ export default function CrmContactDrawer({
           setSubject('');
           setBody('');
           setMailMsg({ kind: 'ok', text: t.emailSent });
+          drawer.reload();
           return;
         }
         if (res && 'message' in res && res.message) { setMailMsg({ kind: 'err', text: res.message }); return; }
@@ -348,10 +373,13 @@ export default function CrmContactDrawer({
     ? plural(locale, c.statusDays, { zero: t.daysZero, one: t.daysOne, two: t.daysTwo, other: t.daysOther })
     : null;
 
+  // The chip: the live status once the contents are here, the row's until then.
+  const chip: ContactStatus = c ? st : head && isContactStatus(head.status) ? head.status : 'new';
+
   return (
     <>
       <Drawer open={open} onClose={attemptClose} side="start" dir={dirOf(locale)} width={420}>
-        {c && (
+        {head && (
           <div className="h-full flex flex-col text-ink">
             {/* header: who, where they stand, and the path to move them. It does not
                 scroll: the body under it does. */}
@@ -359,10 +387,12 @@ export default function CrmContactDrawer({
               <div className="flex items-start gap-3">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 min-w-0">
-                    <h2 className="font-display text-[22px] font-extrabold tracking-tight truncate min-w-0" dir="auto">{c.full_name}</h2>
-                    <span className={`text-[12px] font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0 ${STATUS_BADGE[st]}`}>
-                      {label(st)}
-                    </span>
+                    <h2 className="font-display text-[22px] font-extrabold tracking-tight truncate min-w-0" dir="auto">{head.full_name}</h2>
+                    {head !== NO_HEAD && (
+                      <span className={`text-[12px] font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0 ${STATUS_BADGE[chip]}`}>
+                        {label(chip)}
+                      </span>
+                    )}
                     {days && (
                       <span className="text-[12px] text-ink-muted whitespace-nowrap shrink-0" title={t.daysInStatusTitle.replace('{days}', days)}>
                         {days}
@@ -372,7 +402,7 @@ export default function CrmContactDrawer({
                   {/* No score here: a bare number told nobody anything. It lives in the
                       details, with its tier and the signals behind it. */}
                   <p className="text-ink-secondary text-[14px] truncate min-w-0">
-                    <BidiParts parts={[c.role_title, c.company]} />
+                    <BidiParts parts={[head.role_title, head.company]} />
                   </p>
                 </div>
                 <button
@@ -386,6 +416,11 @@ export default function CrmContactDrawer({
                 </button>
               </div>
 
+              {/* The path and its feedback line need the live status: until the contents
+                  arrive, a bar of the path's height holds its place. */}
+              {!c ? (
+                <div aria-hidden="true" className="mt-3 h-11 rounded-2xl bg-soft motion-safe:animate-pulse" />
+              ) : (<>
               <div className="mt-3">
                 <CrmStatusPath
                   locale={locale}
@@ -422,9 +457,22 @@ export default function CrmContactDrawer({
                 )}
                 {promptErr && <span className="text-danger">{promptErr}</span>}
               </CrmStatusFeedback>
+              {/* A save went through but reading it back did not: say so, keep what is shown. */}
+              {drawer.stale && (
+                <p role="status" className="mt-2 flex flex-wrap items-center gap-2 text-[13px] text-ink-secondary">
+                  <span>{t.drawerStale}</span>
+                  <button type="button" onClick={drawer.reload} className="text-brand-ink underline px-1 min-h-[44px]">
+                    {t.drawerRetry}
+                  </button>
+                </p>
+              )}
+              </>)}
             </div>
 
             <div className="flex-1 min-h-0 overflow-y-auto pt-4" style={{ overscrollBehavior: 'contain' }}>
+              {!c ? (
+                <DrawerPending load={load} onRetry={drawer.retry} t={t} />
+              ) : (<>
               {/* who they are, under labels: first, before what to do with them */}
               <CrmContactDetails
                 locale={locale}
@@ -593,6 +641,7 @@ export default function CrmContactDrawer({
                   </div>
                 )}
               </div>
+              </>)}
             </div>
           </div>
         )}
@@ -620,5 +669,48 @@ export default function CrmContactDrawer({
         </div>
       </Dialog>
     </>
+  );
+}
+
+/**
+ * The body until a person's contents arrive: a skeleton in the shape of the regions
+ * it stands for (details, action row, reminder, timeline), or why it did not come.
+ */
+function DrawerPending({ load, onRetry, t }: { load: DrawerLoad; onRetry: () => void; t: Dict['crm'] }) {
+  if (load.state === 'error') {
+    return (
+      <div role="alert" className="text-[14px] text-ink-secondary">
+        <p>{load.kind === 'auth' ? t.sessionExpired : t.drawerLoadFailed}</p>
+        {load.kind !== 'auth' && (
+          <button
+            type="button"
+            onClick={onRetry}
+            className="mt-3 border border-border text-ink-secondary hover:text-ink px-5 py-2.5 rounded-[10px] min-h-[44px]"
+          >
+            {t.drawerRetry}
+          </button>
+        )}
+      </div>
+    );
+  }
+  const block = 'rounded-2xl bg-soft motion-safe:animate-pulse';
+  return (
+    <div role="status" aria-busy="true" aria-label={t.drawerLoading}>
+      <div className="flex flex-col gap-2.5 mb-6">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <div key={i} className="flex gap-3">
+            <div className={`h-4 w-16 shrink-0 ${block}`} />
+            <div className={`h-4 flex-1 ${block}`} />
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-2 mb-6">
+        {[0, 1, 2, 3, 4].map((i) => <div key={i} className={`h-11 w-[72px] ${block}`} />)}
+      </div>
+      <div className={`h-11 mb-6 ${block}`} />
+      <div className="flex flex-col gap-3">
+        {[0, 1, 2].map((i) => <div key={i} className={`h-10 ${block}`} />)}
+      </div>
+    </div>
   );
 }

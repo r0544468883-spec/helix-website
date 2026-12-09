@@ -39,7 +39,7 @@ export type ExitQuestion =
  * where the drawer adds its deal prompts. See DESIGN.md — Header feedback line.
  */
 export function useStatusChange({
-  locale, contactId, contactName, initial, t, onChanged, onUndone,
+  locale, contactId, contactName, initial, t, onChanged, onUndone, onStored,
 }: {
   locale: string;
   contactId: string | null;
@@ -48,6 +48,8 @@ export function useStatusChange({
   t: Dict['crm'];
   onChanged?: (c: StatusChanged) => void;
   onUndone?: () => void;
+  /** After an undo, a decline reason or a return date is stored: the drawer reads the person again. */
+  onStored?: () => void;
 }) {
   const [status, setStatus] = useState<ContactStatus>(isContactStatus(initial) ? initial : 'new');
   const [undoable, setUndoable] = useState<StatusChanged | null>(null);
@@ -137,7 +139,9 @@ export function useStatusChange({
       if (!res || !('ok' in res) || !res.ok) {
         if (latest.current === previous) { latest.current = next; setStatus(next); }
         setError(failureText(res as ActionResult, t.undoFailed.replace('{status}', label(next)), t));
+        return;
       }
+      onStored?.();
     });
   }
 
@@ -153,7 +157,9 @@ export function useStatusChange({
       if (!res || !('ok' in res) || !res.ok) {
         const err = failureText(res as ActionResult, t.reasonFailed, t);
         setQuestion((q) => (q?.kind === 'decline' ? { ...q, picked: before, err } : q));
+        return;
       }
+      onStored?.();
     });
   }
 
@@ -186,6 +192,7 @@ export function useStatusChange({
         return;
       }
       setQuestion((q) => (q?.kind === 'freeze' ? { ...q, saved: true, taskId } : q));
+      onStored?.();
     });
   }
 

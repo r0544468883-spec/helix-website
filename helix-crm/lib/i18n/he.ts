@@ -470,6 +470,10 @@ export const he = {
     // --- contact drawer -----------------------------------------------------------
     contactNotFound: 'איש הקשר הזה לא נמצא ב-workspace הנוכחי.',
     drawerClose: 'סגירה',
+    drawerLoading: 'טוען את איש הקשר',
+    drawerLoadFailed: 'לא הצלחנו לטעון את איש הקשר. בדקו את החיבור ונסו שוב.',
+    drawerRetry: 'לנסות שוב',
+    drawerStale: 'השינוי נשמר, אבל התצוגה כאן אולי לא מעודכנת.',
     draftDiscardAsk: 'יש טקסט שלא נשמר. לזרוק אותו?',
     // --- comms: whatsapp and 1:1 email --------------------------------------------
     waAction: 'ווטסאפ',

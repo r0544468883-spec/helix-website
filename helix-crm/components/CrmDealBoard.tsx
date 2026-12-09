@@ -9,6 +9,7 @@ import { useFlip } from '@/lib/motion/useFlip';
 import { Dialog } from '@/lib/motion/Dialog';
 import { createSpring, SPRINGS } from '@/lib/motion/spring';
 import { useReducedMotion } from '@/lib/motion/useMotionPreference';
+import { useCrmDrawerOptional, isPlainClick } from '@/components/CrmDrawerProvider';
 
 const STAGES = ['lead', 'qualified', 'meeting', 'proposal', 'negotiation', 'won'] as const;
 type Stage = (typeof STAGES)[number];
@@ -39,6 +40,8 @@ export default function CrmDealBoard({
   const [, startTransition] = useTransition();
   const reduce = useReducedMotion();
   const router = useRouter();
+  // On the CRM home the person opens in the drawer in place; elsewhere it navigates.
+  const drawer = useCrmDrawerOptional();
   // A drag ends in a click the browser still delivers; that click must not open
   // the person. Set on release of an armed drag, cleared once the click has passed.
   const suppressClick = useRef(false);
@@ -266,7 +269,8 @@ export default function CrmDealBoard({
                     // buttons handle their own clicks; a deal with no person opens nothing.
                     onClick={(e) => {
                       if (!d.contact_id || (e.target as HTMLElement).closest('button, a')) return;
-                      router.push(personHref(d), { scroll: false });
+                      if (drawer) drawer.openContact(d.contact_id);
+                      else router.push(personHref(d), { scroll: false });
                     }}
                     // pan-y leaves vertical scrolling to the browser while handing us
                     // the across-the-columns gesture. It becomes 'none' once armed.
@@ -277,6 +281,12 @@ export default function CrmDealBoard({
                       <Link
                         href={personHref(d)}
                         scroll={false}
+                        prefetch={false}
+                        onClick={(e) => {
+                          if (!drawer || !d.contact_id || !isPlainClick(e)) return;
+                          e.preventDefault();
+                          drawer.openContact(d.contact_id);
+                        }}
                         title={d.contactName ? t.openPerson.replace('{name}', d.contactName) : undefined}
                         className="block text-[13px] font-semibold leading-snug hover:underline"
                         dir="auto"

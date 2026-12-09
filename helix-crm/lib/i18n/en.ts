@@ -469,6 +469,10 @@ export const en: Dict = {
     // --- contact drawer -----------------------------------------------------------
     contactNotFound: 'That contact is not in the current workspace.',
     drawerClose: 'Close',
+    drawerLoading: 'Loading the contact',
+    drawerLoadFailed: 'We could not load this contact. Check the connection and try again.',
+    drawerRetry: 'Try again',
+    drawerStale: 'The change was saved, but this view may be out of date.',
     draftDiscardAsk: 'There is text that was not saved. Discard it?',
     // --- comms: whatsapp and 1:1 email --------------------------------------------
     waAction: 'WhatsApp',

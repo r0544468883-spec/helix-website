@@ -6,6 +6,7 @@ import { Search, X, Clock, Bell, Phone, Star, Tag } from 'lucide-react';
 import type { Dict } from '@/lib/i18n/he';
 import { STATUS_BADGE, isContactStatus, type ContactStatus } from '@/lib/crm-status';
 import BidiParts from '@/components/BidiParts';
+import { useCrmDrawerOptional, isPlainClick } from '@/components/CrmDrawerProvider';
 
 export type ListContact = {
   id: string;
@@ -52,6 +53,7 @@ export default function CrmContactList({
   t: Dict['crm'];
 }) {
   const [q, setQ] = useState('');
+  const drawer = useCrmDrawerOptional();
   const [onlyStale, setOnlyStale] = useState(false);
   const staleCount = useMemo(() => contacts.filter((c) => c.stale).length, [contacts]);
   // The chip disappears when nothing is stale, so it must not keep filtering unseen.
@@ -170,6 +172,13 @@ export default function CrmContactList({
                     <Link
                       href={`/${locale}/dashboard/crm?c=${c.id}`}
                       scroll={false}
+                      // Opens in place: no server round trip, so nothing to prefetch.
+                      prefetch={false}
+                      onClick={(e) => {
+                        if (!drawer || !isPlainClick(e)) return;
+                        e.preventDefault();
+                        drawer.openContact(c.id);
+                      }}
                       data-contact-row={c.id}
                       aria-label={c.full_name}
                       className="absolute inset-0 rounded-xl"
