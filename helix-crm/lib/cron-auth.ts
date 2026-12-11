@@ -9,7 +9,11 @@ import { timingSafeEqual } from 'node:crypto';
 // כל נתיב מקבל סוד משלו; DIGEST_SECRET נשאר כברירת מחדל לתאימות לאחור עד
 // שיוגדרו סודות נפרדים ב-Secret Manager.
 export function checkCronSecret(request: Request, secret: string | undefined): boolean {
-  const expected = secret ?? process.env.DIGEST_SECRET;
+  // trim: סוד שנשמר ב-Secret Manager עם 
+ בסופו (echo במקום printf) גרם לכל
+  // נקודות הקרון להחזיר 401 מאז ספטמבר — כותרת HTTP לא יכולה להכיל שורה חדשה,
+  // אז ההשוואה מול הסוד-עם-הסיומת לעולם לא הצליחה.
+  const expected = (secret ?? process.env.DIGEST_SECRET)?.trim();
   if (!expected) return false; // נכשל סגור כשלא מוגדר סוד
 
   const header = request.headers.get('authorization') ?? '';
