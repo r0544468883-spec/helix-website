@@ -6,6 +6,7 @@ import { ARTICLES } from './articles/articles-data';
 import { COMPARISONS } from './compare/compare-data';
 import { USE_CASES } from './use-cases/use-cases-data';
 import { CASE_STUDIES } from './services/gtm-engineering/case-studies-data';
+import { GUIDES } from '@/lib/guides';
 
 // Output depends on nothing per-request; required by `output: 'export'`.
 export const dynamic = 'force-static';
@@ -112,9 +113,16 @@ const CASE_STUDY_ROUTES: Entry[] = CASE_STUDIES.map((c) => ({
   priority: 0.7,
 }));
 
+// Free-guide landing pages, derived from the same config the pages render (lib/guides.ts).
+const GUIDE_ROUTES: Entry[] = GUIDES.map((g) => ({
+  path: `/guides/${g.slug}`,
+  changeFrequency: 'monthly',
+  priority: 0.8,
+}));
+
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();
-  return [...STATIC_ROUTES, ...PRODUCT_ROUTES, ...STARTUP_ROUTES, ...ARTICLE_ROUTES, ...COMPARE_ROUTES, ...USECASE_ROUTES, ...CASE_STUDY_ROUTES].map((e) => ({
+  return [...STATIC_ROUTES, ...PRODUCT_ROUTES, ...STARTUP_ROUTES, ...ARTICLE_ROUTES, ...COMPARE_ROUTES, ...USECASE_ROUTES, ...CASE_STUDY_ROUTES, ...GUIDE_ROUTES].map((e) => ({
     url: e.path === '/' ? SITE.url : `${SITE.url}${e.path}`,
     lastModified: now,
     changeFrequency: e.changeFrequency,

@@ -227,6 +227,7 @@ export const NAV_GUIDES: NavGroup = {
   items: [
     { href: '/guides/chatgpt-ads', label: 'ממומן ב-GPT', activeOn: '/guides/chatgpt-ads' },
     { href: '/guides/business-hub', label: 'ChatGPT Business Hub', activeOn: '/guides/business-hub' },
+    { href: '/guides/nano-banana-3', label: 'Nano Banana 3 לעסקים', activeOn: '/guides/nano-banana-3' },
   ],
 };
 

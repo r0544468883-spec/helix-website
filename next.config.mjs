@@ -37,6 +37,7 @@ const nextConfig = {
           const DOWNLOAD_PDFS = [
             { source: '/guides/chatgpt-ads-guide.pdf', name: 'הליקס - מדריך לממומן ב-ChatGPT.pdf' },
             { source: '/guides/business-hub-guide.pdf', name: 'הליקס - מדריך ChatGPT Business Hub.pdf' },
+            { source: '/guides/nano-banana-3.pdf', name: 'הליקס - המדריך המעשי ל-Nano Banana 3.pdf' },
           ];
           return DOWNLOAD_PDFS.map(({ source, name }) => ({
             source,
