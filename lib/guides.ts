@@ -153,6 +153,7 @@ export const GUIDES: GuideConfig[] = [
       ogTitle: 'המדריך המעשי ל-Nano Banana 3 לעסקים',
       ogDescription:
         'גוגל שחררה כלי שהופך כל עסק קטן לסטודיו. כל היכולות, עבודה בעברית, פרומפטים מוכנים ותוכנית פיילוט. הורדה חינם.',
+      cover: '/guides/nano-banana-3-cover.png',
     },
   },
   {
