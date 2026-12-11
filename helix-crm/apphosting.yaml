@@ -79,12 +79,14 @@ env:
     availability:
       - RUNTIME
 
-  # ── Deliberately unset (defaults / later stages) ──
-  # RESEND_FROM — defaults in code to 'HELIX STAGE <onboarding@resend.dev>'.
-  # Set a real from-address only after verifying helix.co.il in Resend:
-  # - variable: RESEND_FROM
-  #   value: "HELIX <chief@helix.co.il>"
-  #   availability: [RUNTIME]
+  # From-address for all CRM mail. TEMPORARY: payples.app is the only domain
+  # currently verified in the Resend account, so mail to ANY recipient works
+  # from it today. Switch to "HELIX <crm@helix.co.il>" the moment helix.co.il
+  # finishes verification (blocked on removing old SES records on `send`).
+  - variable: RESEND_FROM
+    value: "HELIX CRM <crm@payples.app>"
+    availability:
+      - RUNTIME
   #
   # COOKIE_DOMAIN — REMOVED 2026-09-05, deliberately. Do not reinstate without
   # reading this.
