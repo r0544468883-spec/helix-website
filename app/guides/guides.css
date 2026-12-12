@@ -105,6 +105,42 @@
   font-size: 15px;
   margin-bottom: 8px;
 }
+/* Proof gallery — real outputs from our tests, right after the hero. Mixed aspect
+   ratios on purpose (sign / ad / menu / story): each card declares its ratio and
+   object-cover crops into it, so the grid reads as designed, not dumped. */
+.guide-gallery { max-width: 980px; margin: 0 auto; padding: 8px 24px 72px; text-align: center; }
+.guide-gallery .guide-sub { margin-bottom: 30px; }
+.guide-ba-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+  max-width: 680px; margin: 0 auto 18px;
+}
+.guide-gallery-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
+  align-items: start;
+}
+.guide-gallery-card { margin: 0; min-width: 0; }
+.guide-gallery-frame {
+  position: relative; overflow: hidden; border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1); background: var(--bg-surface);
+}
+.guide-gallery-frame img {
+  display: block; width: 100%; height: 100%; object-fit: cover; max-width: 100%;
+}
+.guide-gallery-landscape .guide-gallery-frame { aspect-ratio: 16 / 9; }
+.guide-gallery-square .guide-gallery-frame { aspect-ratio: 1 / 1; }
+.guide-gallery-portrait .guide-gallery-frame { aspect-ratio: 3 / 4; }
+.guide-gallery-story .guide-gallery-frame { aspect-ratio: 9 / 16; }
+.guide-gallery-card figcaption {
+  margin-top: 10px; font-size: 15px; line-height: 1.45; color: var(--ink-secondary);
+  text-align: right;
+}
+.guide-ba-badge {
+  position: absolute; top: 10px; right: 10px; z-index: 1;
+  padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 800;
+  background: rgba(10, 14, 12, 0.72); color: var(--neon);
+  border: 1px solid var(--brand); backdrop-filter: blur(4px);
+}
+
 .guide-inside { max-width: 900px; margin: 0 auto; padding: 20px 24px 88px; }
 .guide-h2 { font-size: clamp(24px, 3vw, 32px); font-weight: 800; margin: 0 0 24px; text-align: center; }
 .guide-inside-list { list-style: none; padding: 0; margin: 0 auto 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px 40px; max-width: 820px; }
@@ -120,6 +156,12 @@
 .guide-about-card h3 { color: var(--brand); font-size: 18px; font-weight: 800; margin: 0 0 10px; }
 .guide-about-card p { color: var(--ink-secondary); font-size: 16px; line-height: 1.55; margin: 0; }
 @media (max-width: 860px) {
+  /* Gallery at phone widths: two columns, the landscape sign takes a full row.
+     At 390px each column is ~165px, so even the 9:16 story stays compact. */
+  .guide-gallery-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .guide-gallery-landscape { grid-column: 1 / -1; }
+  .guide-ba-grid { gap: 12px; }
+  .guide-gallery-card figcaption { font-size: 13.5px; }
   .guide-form-row { flex-direction: column; }
   .guide-form-row .btn-primary { width: 100%; justify-content: center; }
   .guide-form-two { flex-direction: column; }
