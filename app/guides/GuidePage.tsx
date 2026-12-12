@@ -193,6 +193,13 @@ export default function GuidePage({ config }: { config: GuideConfig }) {
               >
                 {config.community.ctaLabel}
               </a>
+              {config.community.secondary && (
+                <p className="guide-trust" style={{ marginTop: 14 }}>
+                  <a href={config.community.secondary.url} className="guide-done-link">
+                    {config.community.secondary.label}
+                  </a>
+                </p>
+              )}
             </div>
           </ScrollReveal>
         </section>

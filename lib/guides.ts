@@ -73,6 +73,9 @@ export type GuideConfig = {
     /** Why-to-join value points, rendered as a list in the dedicated community section.
      *  These sell the reason to join (learn / ask / network / belong), not just "join". */
     benefits?: string[];
+    /** Optional secondary recommendation rendered under the main CTA (e.g. the
+     *  pergunim social-engagement community that complements the main one). */
+    secondary?: { label: string; url: string };
   };
   /** Optional funnel CTA shown after "what's inside" — the next step the guide points to
    *  (e.g. the free GEO check, then the managed service). Backward-compatible: guides
@@ -125,6 +128,10 @@ export const GUIDES: GuideConfig[] = [
         'איזור אישי עם מאגר תכנים שגדל ומתעדכן כל הזמן.',
         'שאלות ותשובות וקהילה חיה של בעלי עסקים, לא לבד.',
       ],
+      secondary: {
+        label: 'וממליצים גם: קהילת הפרגונים, חשיפה אמיתית לפוסטים שלכם ברשתות ←',
+        url: '/community',
+      },
     },
     funnel: {
       heading: 'השלב הבא: איפה אתם היום?',
@@ -211,6 +218,10 @@ export const GUIDES: GuideConfig[] = [
         'איזור אישי עם מאגר תכנים שגדל ומתעדכן כל הזמן.',
         'שאלות ותשובות וקהילה חיה של בעלי עסקים, לא לבד.',
       ],
+      secondary: {
+        label: 'וממליצים גם: קהילת הפרגונים, חשיפה אמיתית לפוסטים שלכם ברשתות ←',
+        url: '/community',
+      },
     },
     meta: {
       title: 'המדריך המעשי ל-Nano Banana 3 לעסקים, חינם',
@@ -250,6 +261,10 @@ export const GUIDES: GuideConfig[] = [
         'איזור אישי עם מאגר תכנים שגדל ומתעדכן כל הזמן.',
         'שאלות ותשובות וקהילה חיה של בעלי עסקים, לא לבד.',
       ],
+      secondary: {
+        label: 'וממליצים גם: קהילת הפרגונים, חשיפה אמיתית לפוסטים שלכם ברשתות ←',
+        url: '/community',
+      },
     },
     meta: {
       title: 'מדריך פרסום ב-ChatGPT לעסק הישראלי, חינם',

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { usePathname } from 'next/navigation';
 import { SITE } from '@/lib/site';
@@ -19,96 +19,13 @@ function track(event: string, extra?: Record<string, unknown>) {
   } catch (_e) { /* noop */ }
 }
 
-/* Synthesized cricket chirp, closes the loop with the "שומע צרצרים" hook.
- * A real cricket is band-passed noise pulsed into fast syllables, not a pure
- * tone, so we filter white noise through two narrow band-passes and gate it
- * with soft (click-free) per-syllable envelopes. No asset, no external host. */
-function playCricket(ctx: AudioContext) {
-  const now = ctx.currentTime;
-
-  // White-noise source, looped for the duration of the call.
-  const noiseDur = 2.4;
-  const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * noiseDur), ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-  const noise = ctx.createBufferSource();
-  noise.buffer = buffer;
-  noise.loop = true;
-
-  // Two stacked band-passes give a pitched-but-raspy insect timbre (not a bell).
-  const bp1 = ctx.createBiquadFilter();
-  bp1.type = 'bandpass'; bp1.frequency.value = 4300; bp1.Q.value = 12;
-  const bp2 = ctx.createBiquadFilter();
-  bp2.type = 'bandpass'; bp2.frequency.value = 4300; bp2.Q.value = 12;
-
-  const env = ctx.createGain();
-  env.gain.value = 0.0001;
-  const master = ctx.createGain();
-  master.gain.value = 0.45; // quieter overall
-
-  noise.connect(bp1).connect(bp2).connect(env).connect(master).connect(ctx.destination);
-
-  // Chirps of soft syllables. Each syllable: fast attack, short decay, no gate click.
-  const chirps = 4;        // four beats
-  const syllPerChirp = 5;  // fewer syllables -> shorter beat
-  const syllGap = 0.03;    // ~33 Hz trill
-  const peak = 0.32;       // softer
-  let t = now + 0.05;
-  for (let c = 0; c < chirps; c++) {
-    // A touch of per-chirp pitch drift reads as "alive", not looped.
-    const f = 4150 + c * 130;
-    bp1.frequency.setValueAtTime(f, t);
-    bp2.frequency.setValueAtTime(f, t);
-    for (let s = 0; s < syllPerChirp; s++) {
-      env.gain.setValueAtTime(0.0001, t);
-      env.gain.linearRampToValueAtTime(peak, t + 0.003);
-      env.gain.exponentialRampToValueAtTime(0.0006, t + 0.018);
-      t += syllGap;
-    }
-    t += 0.13; // silence between chirps
-  }
-  env.gain.setValueAtTime(0.0001, t);
-  const stopAt = t + 0.1;
-  noise.start(now); noise.stop(stopAt);
-}
-
 /* ── Community invite (default, every page) ──────────────────────────── */
 function CommunityPopup({ onDismiss }: { onDismiss: (reason: string) => void }) {
-  const ctxRef = useRef<AudioContext | null>(null);
-  const [soundBlocked, setSoundBlocked] = useState(false);
-
   useEffect(() => {
     const h = (e: KeyboardEvent) => { if (e.key === 'Escape') onDismiss('escape'); };
     window.addEventListener('keydown', h);
     return () => window.removeEventListener('keydown', h);
   }, [onDismiss]);
-
-  // Best-effort autoplay of the cricket. Browsers only allow it once the visitor
-  // has interacted with the page; otherwise we surface a one-tap speaker button.
-  useEffect(() => {
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    let ctx: AudioContext | null = null;
-    try {
-      const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      if (!AC) { setSoundBlocked(true); return; }
-      ctx = new AC();
-      ctxRef.current = ctx;
-      if (reduce) { setSoundBlocked(true); return; } // respect reduced-motion: play only on tap
-      const run = () => {
-        if (ctx!.state === 'running') { playCricket(ctx!); track('community_popup_sound', { auto: true }); }
-        else setSoundBlocked(true);
-      };
-      if (ctx.state === 'suspended') ctx.resume().then(run).catch(() => setSoundBlocked(true));
-      else run();
-    } catch (_e) { setSoundBlocked(true); }
-    return () => { try { ctxRef.current?.close(); } catch (_e) { /* noop */ } ctxRef.current = null; };
-  }, []);
-
-  const playSound = () => {
-    const ctx = ctxRef.current;
-    if (!ctx) return;
-    ctx.resume().then(() => { playCricket(ctx); setSoundBlocked(false); track('community_popup_sound', { auto: false }); }).catch(() => { /* noop */ });
-  };
 
   return createPortal(
     <div
@@ -117,19 +34,7 @@ function CommunityPopup({ onDismiss }: { onDismiss: (reason: string) => void }) 
     >
       <div className="exit-popup-card">
         <button className="exit-popup-close" aria-label="סגירה" onClick={() => onDismiss('close')}>✕</button>
-        <button
-          className={`exit-popup-sound${soundBlocked ? ' is-hint' : ''}`}
-          aria-label="השמעת צליל צרצרים"
-          title="שמעו את הצרצרים"
-          onClick={playSound}
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M11 5 6 9H2v6h4l5 4V5z" />
-            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-          </svg>
-        </button>
-        <div className="exit-popup-badge">קהילה חינם</div>
+        <div className="exit-popup-badge">הבית לעסקים קטנים</div>
 
         <div className="exit-popup-header">
           <div className="exit-popup-icon">
@@ -140,25 +45,35 @@ function CommunityPopup({ onDismiss }: { onDismiss: (reason: string) => void }) 
               <path d="M16 3.13a4 4 0 0 1 0 7.75" />
             </svg>
           </div>
-          <h3 className="exit-popup-title">נמאס להעלות פוסט ולשמוע צרצרים?</h3>
+          <h3 className="exit-popup-title">לנהל עסק קטן זה לא חייב להיות לבד</h3>
           <p className="exit-popup-sub">
-            קהילת הפרגונים של HELIX. מעלים פוסט אחד ביום, וכל הקהילה מפרגנת באמת.
-            לייקים, תגובות, חשיפה אמיתית. בחינם.
+            הבית לעסקים קטנים של HELIX: קהילה חיה של בעלי עסקים, יחד עם ארגז כלים
+            אמיתי שגדל כל הזמן. בחינם.
           </p>
         </div>
 
         <div className="exit-popup-body">
           <ul className="exit-popup-benefits">
-            <li>פרגון אמיתי מאנשים אמיתיים, לא בוטים ולא לייקים קנויים.</li>
-            <li>האלגוריתם מזניק פוסטים שמקבלים תגובות בשעה הראשונה.</li>
-            <li>קבוצה לכל רשת: לינקדאין, אינסטגרם, טיקטוק, פייסבוק.</li>
+            <li>ספריית סקילים ענקית, 300+ סוכני AI מוכנים לעסק שלכם.</li>
+            <li>מערכת CRM חינמית, מיניסייט אישי ועוד כלים לניהול העסק.</li>
+            <li>שאלות ותשובות וקהילה חיה של בעלי עסקים, לא לבד.</li>
           </ul>
           <a
-            href="/community"
+            href="https://chat.whatsapp.com/KTot0YVP3Mo9eOJWXQt0nB"
+            target="_blank"
+            rel="noopener noreferrer"
             className="exit-popup-cta"
-            onClick={() => { track('community_popup_join_click', { popup_mode: 'community' }); onDismiss('join'); }}
+            onClick={() => { track('community_popup_join_click', { popup_mode: 'business-home' }); onDismiss('join'); }}
           >
-            להצטרפות לקהילת הפרגונים ←
+            מצטרפים לבית לעסקים קטנים, חינם ←
+          </a>
+          <a
+            href="/community"
+            className="exit-popup-secondary"
+            style={{ display: 'block', textAlign: 'center', textDecoration: 'underline' }}
+            onClick={() => { track('community_popup_join_click', { popup_mode: 'pergunim-secondary' }); onDismiss('join'); }}
+          >
+            וממליצים גם: קהילת הפרגונים, חשיפה אמיתית לפוסטים שלכם ברשתות
           </a>
           <button className="exit-popup-secondary" onClick={() => onDismiss('later')}>
             אולי אחר כך
