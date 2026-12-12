@@ -12,6 +12,17 @@
 //   4. Create app/guides/<slug>/page.tsx (3 lines, see chatgpt-ads).
 //   5. Add it to NAV_GUIDES in lib/site.ts.
 
+export type GalleryImage = {
+  /** Public path under /public. */
+  src: string;
+  /** Hebrew alt text. */
+  alt: string;
+  /** Short Hebrew caption under the image. */
+  caption: string;
+  /** Rendered aspect ratio of the card (object-cover crops to it). */
+  aspect: 'landscape' | 'square' | 'portrait' | 'story';
+};
+
 export type GuideConfig = {
   /** URL slug: /guides/<slug>. */
   slug: string;
@@ -34,6 +45,22 @@ export type GuideConfig = {
   /** Optional explainer video shown in the hero (a short clip about the guide). Served
    *  from /public. Omit to render the hero without a video. */
   videoUrl?: string;
+  /** Optional proof gallery: REAL outputs from our own tests, shown right after the hero.
+   *  This is the strongest trust asset a guide can have, so only real media, never stock.
+   *  Backward-compatible: guides without it render exactly as before. */
+  gallery?: {
+    heading: string;
+    /** Optional one-liner under the heading. */
+    sub?: string;
+    /** Strongest proof first: a before/after pair rendered side by side with
+     *  לפני / אחרי badges (e.g. the same ad with only the headline swapped). */
+    beforeAfter?: {
+      before: GalleryImage;
+      after: GalleryImage;
+    };
+    /** The rest of the results, rendered as a mixed-aspect card grid. */
+    items: GalleryImage[];
+  };
   /** Optional community step shown AFTER the lead submits, BEFORE the download button:
    *  the flow becomes details → join the community → download. Backward-compatible: guides
    *  without it skip straight to the download in the success state. */
@@ -90,7 +117,7 @@ export const GUIDES: GuideConfig[] = [
       heading: 'הבית לעסקים קטנים',
       sub: 'לא עוד קבוצת וואטסאפ, אלא בית שלם וחינמי לבעלי עסקים קטנים ועצמאים: קהילה חיה יחד עם ארגז כלים אמיתי שגדל כל הזמן.',
       ctaLabel: 'להצטרפות לבית, חינם ←',
-      url: 'https://chat.whatsapp.com/HzVX17qdgkZIq4FVwIaS7s',
+      url: 'https://chat.whatsapp.com/KTot0YVP3Mo9eOJWXQt0nB',
       benefits: [
         'ספריית סקילים ענקית, 300+ סוכני AI מוכנים לעסק שלכם.',
         'מערכת CRM חינמית, ועוד כלים חינמיים לניהול העסק.',
@@ -132,12 +159,51 @@ export const GUIDES: GuideConfig[] = [
       'כל מה שבמדריך נבדק מול המקורות הרשמיים של גוגל, מול בדיקות עצמאיות (Arena), ועבר בדיקת עברית שעשינו בעצמנו. בלי גלולות קסם, רק מה שבאמת עובד.',
     pdfUrl: '/guides/nano-banana-3.pdf',
     pdfName: 'הליקס - המדריך המעשי ל-Nano Banana 3.pdf',
+    videoUrl: '/guides/nano-banana-3/intro-10s.mp4',
+    gallery: {
+      heading: 'התוצאות מהבדיקות שלנו, בלי עריכה',
+      sub: 'כל התמונות כאן נוצרו אצלנו עם Nano Banana 3, ישר מהמודל, בלי פוטושופ ובלי תיקונים.',
+      beforeAfter: {
+        before: {
+          src: '/guides/nano-banana-3/gallery-2-ad.jpg',
+          alt: 'מודעת מבצע אדומה בעברית: מבצע סוף שנה, 30% הנחה',
+          caption: 'מודעת מבצע: המספרים לא מתהפכים',
+          aspect: 'square',
+        },
+        after: {
+          src: '/guides/nano-banana-3/gallery-5-edit.jpg',
+          alt: 'אותה מודעה אחרי עריכה נקודתית: הכותרת הוחלפה למבצע חורף מטורף',
+          caption: 'עריכה נקודתית: הוחלפה רק הכותרת',
+          aspect: 'square',
+        },
+      },
+      items: [
+        {
+          src: '/guides/nano-banana-3/gallery-1-sign.jpg',
+          alt: 'שלט חנות בעברית: מספרה אצל שירן',
+          caption: 'שלט עסק: "מספרה אצל שירן"',
+          aspect: 'landscape',
+        },
+        {
+          src: '/guides/nano-banana-3/gallery-3-menu.jpg',
+          alt: 'תפריט בית קפה מלא בעברית על לוח גיר',
+          caption: 'תפריט מלא: המבחן הקשה',
+          aspect: 'portrait',
+        },
+        {
+          src: '/guides/nano-banana-3/gallery-4-story.jpg',
+          alt: 'סטורי אנכי בגווני ירוק וזהב, מוכן לאינסטגרם',
+          caption: 'סטורי 9:16 מוכן לפרסום',
+          aspect: 'story',
+        },
+      ],
+    },
     waText: 'היי, ראיתי את המדריך על Nano Banana 3 ואשמח לשמוע עוד',
     community: {
       heading: 'הבית לעסקים קטנים',
       sub: 'לא עוד קבוצת וואטסאפ, אלא בית שלם וחינמי לבעלי עסקים קטנים ועצמאים: קהילה חיה יחד עם ארגז כלים אמיתי שגדל כל הזמן.',
       ctaLabel: 'להצטרפות לבית, חינם ←',
-      url: 'https://chat.whatsapp.com/HzVX17qdgkZIq4FVwIaS7s',
+      url: 'https://chat.whatsapp.com/KTot0YVP3Mo9eOJWXQt0nB',
       benefits: [
         'ספריית סקילים ענקית, 300+ סוכני AI מוכנים לעסק שלכם.',
         'מערכת CRM חינמית, ועוד כלים חינמיים לניהול העסק.',
@@ -172,6 +238,19 @@ export const GUIDES: GuideConfig[] = [
     pdfUrl: '/guides/chatgpt-ads-guide.pdf',
     pdfName: 'הליקס - מדריך לממומן ב-ChatGPT.pdf',
     waText: 'היי, ראיתי את המדריך על פרסום ב-ChatGPT ואשמח לשמוע עוד',
+    community: {
+      heading: 'הבית לעסקים קטנים',
+      sub: 'לא עוד קבוצת וואטסאפ, אלא בית שלם וחינמי לבעלי עסקים קטנים ועצמאים: קהילה חיה יחד עם ארגז כלים אמיתי שגדל כל הזמן.',
+      ctaLabel: 'להצטרפות לבית, חינם ←',
+      url: 'https://chat.whatsapp.com/KTot0YVP3Mo9eOJWXQt0nB',
+      benefits: [
+        'ספריית סקילים ענקית, 300+ סוכני AI מוכנים לעסק שלכם.',
+        'מערכת CRM חינמית, ועוד כלים חינמיים לניהול העסק.',
+        'מיניסייט אישי לכל חבר בקהילה.',
+        'איזור אישי עם מאגר תכנים שגדל ומתעדכן כל הזמן.',
+        'שאלות ותשובות וקהילה חיה של בעלי עסקים, לא לבד.',
+      ],
+    },
     meta: {
       title: 'מדריך פרסום ב-ChatGPT לעסק הישראלי, חינם',
       description:

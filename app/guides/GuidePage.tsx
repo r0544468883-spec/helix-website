@@ -1,7 +1,7 @@
 import ScrollReveal from '../components/ScrollReveal';
 import HeroBubbles from '../components/HeroBubbles';
 import GuideLeadClient from './GuideLeadClient';
-import type { GuideConfig } from '@/lib/guides';
+import type { GalleryImage, GuideConfig } from '@/lib/guides';
 
 // Reusable free-guide landing page. Each guide is just a GuideConfig object
 // (see lib/guides.ts) plus its PDF. The brand block and the "מי אנחנו" section
@@ -10,6 +10,20 @@ import type { GuideConfig } from '@/lib/guides';
 const WA_NUMBER = '972544468883';
 const DEFAULT_TRUST =
   'כתבנו את זה כי אנחנו הילדים הטובים של עולם הדיגיטל, ובא לנו שתדעו לפני כולם. בלי גלולות קסם, בלי טריקים. רק מה שבאמת עובד.';
+
+// One proof card: real output image + short caption. Lazy-loaded, Hebrew alt,
+// aspect class controls the crop so mixed ratios still read as one designed grid.
+function GalleryCard({ img, label }: { img: GalleryImage; label?: string }) {
+  return (
+    <figure className={`guide-gallery-card guide-gallery-${img.aspect}`}>
+      <div className="guide-gallery-frame">
+        {label && <span className="guide-ba-badge">{label}</span>}
+        <img src={img.src} alt={img.alt} loading="lazy" decoding="async" />
+      </div>
+      <figcaption>{img.caption}</figcaption>
+    </figure>
+  );
+}
 
 export default function GuidePage({ config }: { config: GuideConfig }) {
   const waHref = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(config.waText)}`;
@@ -60,6 +74,28 @@ export default function GuidePage({ config }: { config: GuideConfig }) {
           </div>
         </ScrollReveal>
       </section>
+
+      {config.gallery && (
+        <section className="guide-gallery" aria-label={config.gallery.heading}>
+          <ScrollReveal>
+            <div>
+              <h2 className="guide-h2">{config.gallery.heading}</h2>
+              {config.gallery.sub && <p className="guide-sub">{config.gallery.sub}</p>}
+              {config.gallery.beforeAfter && (
+                <div className="guide-ba-grid">
+                  <GalleryCard img={config.gallery.beforeAfter.before} label="לפני" />
+                  <GalleryCard img={config.gallery.beforeAfter.after} label="אחרי" />
+                </div>
+              )}
+              <div className="guide-gallery-grid">
+                {config.gallery.items.map((img) => (
+                  <GalleryCard key={img.src} img={img} />
+                ))}
+              </div>
+            </div>
+          </ScrollReveal>
+        </section>
+      )}
 
       <section className="guide-inside">
         <ScrollReveal>
