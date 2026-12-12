@@ -67,6 +67,14 @@ function CommunityPopup({ onDismiss }: { onDismiss: (reason: string) => void }) 
           >
             מצטרפים לבית לעסקים קטנים, חינם ←
           </a>
+          <a
+            href="/community"
+            className="exit-popup-secondary"
+            style={{ display: 'block', textAlign: 'center', textDecoration: 'underline' }}
+            onClick={() => { track('community_popup_join_click', { popup_mode: 'pergunim-secondary' }); onDismiss('join'); }}
+          >
+            וממליצים גם: קהילת הפרגונים, חשיפה אמיתית לפוסטים שלכם ברשתות
+          </a>
           <button className="exit-popup-secondary" onClick={() => onDismiss('later')}>
             אולי אחר כך
           </button>
