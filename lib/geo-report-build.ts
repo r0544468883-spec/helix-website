@@ -28,6 +28,7 @@ import { buildGeoPlan, draftAnswerPassages, type GeoPlan } from './geo-plan';
 import type { BusinessType } from './geo-types';
 import { isInstitutionalHost, isMembershipOrgHost, registrableDomain } from './ai-visibility';
 import { auditAeo, type AeoReport } from './aeo-audit';
+import { fetchSearchConsoleData, type SearchConsoleData } from './geo-gsc';
 import { scoreGeoMethods, type GeoMethodsReport } from './geo-methods';
 import { auditEntity, type EntityReport } from './entity/audit';
 
@@ -133,6 +134,10 @@ export interface GeoReport {
   /** First-party ChatGPT Business Hub numbers, manually entered by the operator. Shown
    *  side-by-side with the checker metrics, never merged. Absent when not provided. */
   officialHubData?: OfficialHubData;
+  /** Real Google Search data (clicks, impressions, top queries, quick wins) pulled via
+   *  the Search Console API. Present only when the client granted our service account
+   *  access to their GSC property; absent otherwise — the report never breaks on it. */
+  searchConsole?: SearchConsoleData;
   /** Change versus the previous clean check on this brand. Absent on the first check.
    *  Comparable over time because the measurement is stateless and account-free. */
   trend?: {
@@ -736,9 +741,10 @@ export async function buildGeoReport(
   } catch {
     /* leave empty; the audits degrade gracefully */
   }
-  const [aeoAudit, entityAudit] = await Promise.all([
+  const [aeoAudit, entityAudit, searchConsole] = await Promise.all([
     auditAeo(norm.url, pageHtml || undefined).catch(() => undefined),
     auditEntity({ name: business.name, domain: host }).catch(() => undefined),
+    fetchSearchConsoleData(host).catch(() => null),
   ]);
   const geoMethods = pageHtml ? scoreGeoMethods(pageHtml, business.category ?? '') : undefined;
 
@@ -777,6 +783,7 @@ export async function buildGeoReport(
     israeli,
     plan: { waves: [], note: '' },
     officialHubData: opts.officialHubData,
+    searchConsole: searchConsole ?? undefined,
     sessionStatus,
   };
   report.plan = buildGeoPlan(report);

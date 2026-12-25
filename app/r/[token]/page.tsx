@@ -131,6 +131,16 @@ interface GeoReport {
     discoveryTopics: Array<{ label: string; share?: number }>;
     note?: string;
   };
+  // Optional: real Google Search data via the Search Console API. Present only when
+  // the client granted our service account access to their GSC property.
+  searchConsole?: {
+    siteUrl: string;
+    range: { startDate: string; endDate: string };
+    totals: { clicks: number; impressions: number; ctr: number; position: number };
+    prevTotals?: { clicks: number; impressions: number; ctr: number; position: number };
+    topQueries: Array<{ query: string; clicks: number; impressions: number; ctr: number; position: number }>;
+    quickWins: Array<{ query: string; clicks: number; impressions: number; ctr: number; position: number }>;
+  };
   // Optional: sub-query coverage (how many fan-out sub-queries cite the brand). Opt-in.
   subQueryCoverage?: {
     provider: string;
@@ -726,6 +736,81 @@ export default async function GeoReportPage({
             )}
             {report.officialHubData.note && (
               <p style={{ opacity: 0.8 }}>{report.officialHubData.note}</p>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* 3c. Real Google Search data (Search Console API), beside the AI measurement. */}
+      {report.searchConsole && (
+        <section className={styles.section} aria-labelledby="gsc-head" data-track-section="searchconsole">
+          <div className={styles.wrap}>
+            <div className={styles.sectionHead}>
+              <span className={styles.kick}>נתוני מקור-ראשון · Google</span>
+              <h2 id="gsc-head">מה גוגל מדווחת עליכם (Search Console)</h2>
+              <p>
+                נתונים רשמיים מגוגל על החיפוש האורגני: כמה פעמים הופעתם בתוצאות, כמה לחצו
+                ובאיזה מיקום. חלון {report.searchConsole.range.startDate} עד{' '}
+                {report.searchConsole.range.endDate} (נתוני גוגל מתעדכנים בפיגור של יומיים).
+              </p>
+            </div>
+            <div className={styles.psGrid}>
+              {(
+                [
+                  ['קליקים מגוגל', report.searchConsole.totals.clicks, report.searchConsole.prevTotals?.clicks],
+                  ['חשיפות', report.searchConsole.totals.impressions, report.searchConsole.prevTotals?.impressions],
+                ] as const
+              ).map(([label, val, prev]) => (
+                <div key={label} className={styles.psTile}>
+                  <div className={styles.score}>{val.toLocaleString('he-IL')}</div>
+                  <h3>{label}</h3>
+                  {typeof prev === 'number' && prev > 0 && (
+                    <p>
+                      תקופה קודמת: {prev.toLocaleString('he-IL')} (
+                      {val >= prev ? '+' : ''}
+                      {Math.round(((val - prev) / prev) * 100)}%)
+                    </p>
+                  )}
+                </div>
+              ))}
+              <div className={styles.psTile}>
+                <div className={styles.score}>{(report.searchConsole.totals.ctr * 100).toFixed(1)}%</div>
+                <h3>שיעור קליקים (CTR)</h3>
+              </div>
+              <div className={styles.psTile}>
+                <div className={styles.score}>{report.searchConsole.totals.position.toFixed(1)}</div>
+                <h3>מיקום ממוצע</h3>
+              </div>
+            </div>
+            {report.searchConsole.quickWins.length > 0 && (
+              <div style={{ marginTop: 16 }}>
+                <h3>הזדמנויות מהירות: מופיעים, לא נלחצים</h3>
+                <p style={{ opacity: 0.8 }}>
+                  חיפושים שבהם אתם כבר בעמודים 1-3 של גוגל אבל כמעט בלי קליקים. תוכן ממוקד
+                  לכל אחד מאלה הוא הדרך הקצרה ביותר לתנועה נוספת.
+                </p>
+                <ul>
+                  {report.searchConsole.quickWins.map((q) => (
+                    <li key={q.query}>
+                      "{q.query}" — {q.impressions.toLocaleString('he-IL')} חשיפות, מיקום{' '}
+                      {q.position.toFixed(1)}, {q.clicks} קליקים
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {report.searchConsole.topQueries.length > 0 && (
+              <div style={{ marginTop: 16 }}>
+                <h3>החיפושים המובילים</h3>
+                <ul>
+                  {report.searchConsole.topQueries.slice(0, 8).map((q) => (
+                    <li key={q.query}>
+                      "{q.query}" — {q.clicks} קליקים מתוך {q.impressions.toLocaleString('he-IL')}{' '}
+                      חשיפות (מיקום {q.position.toFixed(1)})
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
           </div>
         </section>
