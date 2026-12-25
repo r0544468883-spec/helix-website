@@ -284,8 +284,6 @@ env:
       - RUNTIME
   - variable: COMMUNITY_CRM_SERVICE_KEY
     secret: COMMUNITY_CRM_SERVICE_KEY
-  - variable: GSC_SA_KEY_B64
-    secret: GSC_SA_KEY_B64
   # ── Scan quality. Not LLM vendors, but they change what the scanner sees.
   # FIRECRAWL renders JS, so React/Wix sites stop scanning as an empty shell and
   # scoring falsely low. PAGESPEED is free and only raises the quota — without it
