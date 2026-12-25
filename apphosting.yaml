@@ -132,6 +132,14 @@ env:
     availability:
       - RUNTIME
 
+  # Google Search Console data in GEO reports (lib/geo-gsc.ts). Base64 of the
+  # service-account JSON; a client grants that account's email access on their
+  # GSC property. Unset = the report's Search Console section is simply absent.
+  - variable: GSC_SA_KEY_B64
+    secret: GSC_SA_KEY_B64
+    availability:
+      - RUNTIME
+
   # ── Client portal (/portal). Access-by-code only, no email. ──
   # PORTAL_CODE_SALT: sha256 salt for access codes (lib/portal.ts hashCode).
   # PORTAL_SESSION_SECRET: HMAC key for the signed portal_session cookie.
@@ -274,7 +282,10 @@ env:
     secret: HELIX_GATEWAY_KEY
     availability:
       - RUNTIME
-
+  - variable: COMMUNITY_CRM_SERVICE_KEY
+    secret: COMMUNITY_CRM_SERVICE_KEY
+  - variable: GSC_SA_KEY_B64
+    secret: GSC_SA_KEY_B64
   # ── Scan quality. Not LLM vendors, but they change what the scanner sees.
   # FIRECRAWL renders JS, so React/Wix sites stop scanning as an empty shell and
   # scoring falsely low. PAGESPEED is free and only raises the quota — without it
