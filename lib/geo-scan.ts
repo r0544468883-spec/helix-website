@@ -207,6 +207,11 @@ export function normalizeUrl(raw: string): { url: string; origin: string; host: 
     const u = new URL(candidate);
     if (!/^https?:$/.test(u.protocol)) return null;
     if (!u.hostname.includes('.')) return null;
+    // Scan the canonical apex. Some domains serve an empty redirect stub on www
+    // (e.g. www.helix.co.il returns a ~374B "מעבר ל-HELIX" page), which would make
+    // us score the stub instead of the real site. Drop a leading www. so the check
+    // always hits the real domain.
+    if (u.hostname.startsWith('www.')) u.hostname = u.hostname.slice(4);
     return { url: u.toString(), origin: u.origin, host: u.hostname };
   } catch {
     return null;
