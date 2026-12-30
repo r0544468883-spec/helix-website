@@ -16,6 +16,16 @@ export type Cluster = {
 
 export const CLUSTERS: Cluster[] = [
   {
+    id: 'ai-security',
+    title: 'אבטחת מידע ב-AI',
+    coinedTerm: 'מודל הרמזור',
+    intro:
+      'העובדים כבר מדביקים מידע ל-ChatGPT, והשאלה היחידה היא אם הם יודעים מה מותר ומה אסור. כאן כל מה שצריך כדי להשתמש ב-AI בלי להדליף: מודל הרמזור לסיווג מידע, Shadow AI, חובות תיקון 13 לחוק הגנת הפרטיות, התממה, ומדיניות AI שעובדת בפועל.',
+    diagram: 'לפני כל הדבקה לכלי AI, העובד שואל: מה הצבע של המידע? ירוק זורם, צהוב רק בכלי הארגוני, אדום רק אחרי התממה.',
+    pillarSlug: 'ai-data-security-guide',
+    spokeSlugs: ['ai-data-traffic-light-model', 'what-to-share-with-chatgpt', 'shadow-ai-at-work', 'ai-chatbot-privacy-settings', 'ai-privacy-law-amendment-13', 'ai-usage-policy-template', 'data-anonymization-for-ai'],
+  },
+  {
     id: 'chatgpt-ads',
     title: 'פרסום ממומן ב-ChatGPT',
     coinedTerm: 'הקשר במקום מילת מפתח',

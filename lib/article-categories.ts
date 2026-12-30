@@ -9,6 +9,7 @@
 
 export type CategorySlug =
   | 'ai'
+  | 'ai-security'
   | 'geo'
   | 'chatgpt-ads'
   | 'whatsapp-insurance'
@@ -27,6 +28,7 @@ export interface Category {
 // Display order for the filter chips (and the glossary index).
 export const CATEGORIES: Category[] = [
   { slug: 'ai', label: 'בינה מלאכותית וסוכנים' },
+  { slug: 'ai-security', label: 'אבטחת מידע ב-AI' },
   { slug: 'geo', label: 'קידום ב-AI (GEO)' },
   { slug: 'chatgpt-ads', label: 'פרסום ב-ChatGPT' },
   { slug: 'whatsapp-insurance', label: 'וואטסאפ לסוכני ביטוח' },
@@ -47,6 +49,15 @@ export const labelOf = (slug: CategorySlug): string => LABEL[slug];
 // Article slug -> its categories, primary first. Primary drives the card badge
 // and the Learn Hub spoke meta; every entry drives which filter chips show it.
 export const ARTICLE_CATS: Record<string, CategorySlug[]> = {
+  // אבטחת מידע ב-AI (hub-and-spoke) — פילר + 7 ספוקים
+  'ai-data-security-guide': ['ai-security', 'ai'],
+  'ai-data-traffic-light-model': ['ai-security', 'ai'],
+  'what-to-share-with-chatgpt': ['ai-security', 'ai'],
+  'shadow-ai-at-work': ['ai-security', 'ai'],
+  'ai-chatbot-privacy-settings': ['ai-security', 'ai'],
+  'ai-privacy-law-amendment-13': ['ai-security', 'strategy'],
+  'ai-usage-policy-template': ['ai-security', 'ops'],
+  'data-anonymization-for-ai': ['ai-security', 'ai'],
   // שיווק לסטארטאפים / בחירת ערוצים
   'best-social-network-for-saas': ['marketing', 'strategy'],
   // GEO / AEO content cluster
