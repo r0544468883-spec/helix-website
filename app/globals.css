@@ -6244,3 +6244,49 @@ body { font-family: var(--font-heebo), system-ui, -apple-system, 'Segoe UI', san
 @font-face{font-family:'Rubik';font-style:normal;font-weight:900;font-display:swap;src:url(/fonts/rubik-900-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
 @font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500;font-display:swap;src:url(/fonts/jetbrains-mono-500-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;}
 @font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500;font-display:swap;src:url(/fonts/jetbrains-mono-500-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
+
+/* ─────────── Communities section (homepage + /networking) ─────────── */
+.communities-section { padding: var(--section-padding) 0; }
+.communities-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+  margin-top: 56px;
+}
+.community-card {
+  background: var(--bg-surface, #1A1C1B);
+  border: 1px solid var(--border, rgba(255,255,255,.08));
+  border-radius: 20px;
+  padding: 32px 28px;
+  display: flex;
+  flex-direction: column;
+  transition: border-color .3s ease, transform .3s ease;
+}
+.community-card:hover { border-color: rgba(16,185,129,.35); transform: translateY(-4px); }
+.community-name { font-family: var(--font-display, inherit); font-weight: 800; font-size: 22px; color: var(--ink, #E2E3E1); margin: 0 0 10px; }
+.community-desc { color: var(--ink-secondary, #BBCABE); font-size: 15.5px; line-height: 1.6; margin: 0 0 22px; flex: 1; }
+.community-links { display: flex; flex-wrap: wrap; gap: 10px; }
+.community-btn {
+  --pc: #10B981;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 9px 16px; border-radius: 100px;
+  font-size: 14px; font-weight: 600; text-decoration: none;
+  color: #fff; background: var(--pc);
+  transition: filter .2s ease, transform .2s ease;
+}
+.community-btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
+@media (max-width: 900px) { .communities-grid { grid-template-columns: 1fr; } }
+
+/* personal-area CTA used on /networking */
+.networking-personal {
+  margin: 48px auto 0; max-width: 680px; text-align: center;
+}
+.networking-personal-btn {
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 16px 32px; border-radius: 100px;
+  background: var(--brand, #10B981); color: #fff;
+  font-size: 16px; font-weight: 700; text-decoration: none;
+  box-shadow: 0 8px 28px -6px rgba(16,185,129,.5);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.networking-personal-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 36px -6px rgba(16,185,129,.6); }

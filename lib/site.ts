@@ -177,6 +177,7 @@ export const NAV_PRODUCTS_VERTICALS: NavGroup[] = [
 export const NAV_CONTENT: NavLink[] = [
   { href: '/articles', label: 'מאמרים' },
   { href: '/podcast', label: 'פודקאסט' },
+  { href: '/networking', label: 'קהילות ונטוורקינג' },
   { href: '/#faq', label: 'שאלות ותשובות' },
 ];
 

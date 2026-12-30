@@ -6,6 +6,7 @@ import HowItWorks from './components/sections/HowItWorks';
 import About from './components/sections/About';
 import PackagesCarousel from './components/sections/PackagesCarousel';
 import ReviewsCarousel from './components/sections/ReviewsCarousel';
+import Communities from './components/sections/Communities';
 import FAQ from './components/sections/FAQ';
 import LeadForm from './components/sections/LeadForm';
 import ClientsGrid from './components/ClientsGrid';
@@ -51,6 +52,11 @@ export default function HomePage() {
       {/* 6. Proof — what clients say */}
       <ScrollReveal direction="up">
         <ReviewsCarousel />
+      </ScrollReveal>
+
+      {/* 6b. Communities — the networking homes we built */}
+      <ScrollReveal direction="up">
+        <Communities />
       </ScrollReveal>
 
       {/* 7. FAQ */}
