@@ -28,6 +28,7 @@ function Inner() {
   const sp = useSearchParams();
   const raw = sp.get('helixtour');
   const ret = sp.get('ret') || '';
+  const back = sp.get('back') || '';
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => { setMounted(true); }, []);
@@ -38,11 +39,12 @@ function Inner() {
   const isLast = idx === TOOLS.length - 1;
 
   const goTool = (i: number) => {
-    window.location.href = `${TOOLS[i].path}?helixtour=${i}&ret=${encodeURIComponent(ret)}`;
+    window.location.href = `${TOOLS[i].path}?helixtour=${i}&ret=${encodeURIComponent(ret)}&back=${encodeURIComponent(back)}`;
   };
   const finish = () => { window.location.href = ret || '/'; };
   const next = () => (isLast ? finish() : goTool(idx + 1));
-  const prev = () => (idx > 0 ? goTool(idx - 1) : finish());
+  // Back from the first tool returns to the community tour step before the tools.
+  const prev = () => (idx > 0 ? goTool(idx - 1) : (back ? (window.location.href = back) : finish()));
 
   return createPortal(
     <div dir="rtl" role="dialog" aria-label="סיור הכלים">
