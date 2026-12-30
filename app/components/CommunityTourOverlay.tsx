@@ -58,10 +58,14 @@ function Inner() {
     const last = { top: 0, left: 0, width: 0, height: 0 };
 
     const tick = () => {
+      // Stable tool-container selectors used across the HELIX free tools, so the
+      // spotlight lands on the tool itself (not the heading) and does not drift.
       const el = document.querySelector('[data-tour="tool"]')
-        || document.querySelector('main form')
+        || document.querySelector('.ctx-tool')
         || document.querySelector('.geo-tool')
-        || document.querySelector('#main-content form')
+        || document.querySelector('.roi-calc')
+        || document.querySelector('.ctx-fields')
+        || document.querySelector('main form')
         || document.querySelector('#main-content')
         || document.querySelector('main');
       if (!el) {
