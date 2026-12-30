@@ -16,6 +16,16 @@ export type Cluster = {
 
 export const CLUSTERS: Cluster[] = [
   {
+    id: 'ai-agents-business',
+    title: 'סוכני AI לעסקים',
+    coinedTerm: 'עובד דיגיטלי',
+    intro:
+      'כולם מדברים על אייג\'נטים, מעטים הטמיעו אחד שעובד. כאן כל מה שצריך: מה זה סוכן AI ובמה הוא שונה מצ\'אטבוט, אילו משימות מחזירות הכי מהר, כמה זה עולה ומחזיר, איך מטמיעים מפיילוט ועד פרודקשן, ואיך שומרים שזה יהיה בטוח.',
+    diagram: 'סוכן מקבל מטרה, מתכנן, מתחבר למערכות, מבצע צעד אחר צעד, מבקר שפוסל, וחוזר עד שהמשימה נגמרת.',
+    pillarSlug: 'ai-agents-for-business-guide',
+    spokeSlugs: ['ai-agent-vs-chatbot', 'ai-sales-agent-lead-follow-up', 'ai-customer-service-agent', 'how-to-deploy-ai-agent-business', 'ai-agent-cost-israel', 'ai-agent-roi', 'ai-agent-risks-guardrails'],
+  },
+  {
     id: 'ai-security',
     title: 'אבטחת מידע ב-AI',
     coinedTerm: 'מודל הרמזור',

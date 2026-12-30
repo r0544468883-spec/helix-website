@@ -49,6 +49,16 @@ export const labelOf = (slug: CategorySlug): string => LABEL[slug];
 // Article slug -> its categories, primary first. Primary drives the card badge
 // and the Learn Hub spoke meta; every entry drives which filter chips show it.
 export const ARTICLE_CATS: Record<string, CategorySlug[]> = {
+  // סוכני AI לעסקים (hub-and-spoke) — פילר + 7 ספוקים
+  'ai-agents-for-business-guide': ['ai'],
+  'ai-agent-vs-chatbot': ['ai'],
+  'ai-agent-cost-israel': ['ai'],
+  'ai-sales-agent-lead-follow-up': ['ai', 'sales'],
+  'ai-customer-service-agent': ['ai', 'sales'],
+  'how-to-deploy-ai-agent-business': ['ai'],
+  'ai-agent-roi': ['ai'],
+  'ai-agent-risks-guardrails': ['ai', 'ai-security'],
+
   // אבטחת מידע ב-AI (hub-and-spoke) — פילר + 7 ספוקים
   'ai-data-security-guide': ['ai-security', 'ai'],
   'ai-data-traffic-light-model': ['ai-security', 'ai'],

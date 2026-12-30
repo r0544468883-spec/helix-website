@@ -2977,3 +2977,25 @@
   border-top: 1px solid rgba(255,255,255,.07); padding-top: 14px; margin: 0;
 }
 @media (max-width: 860px) { .ramzor-grid { grid-template-columns: 1fr; } }
+
+/* ─────────── Agent comparison (chatbot / automation / agent) ─────────── */
+.agentcmp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; align-items: stretch; }
+.agentcmp-card {
+  background: #0b1210;
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 18px;
+  padding: 28px 24px;
+  transition: transform .3s ease, box-shadow .3s ease, border-color .3s ease;
+}
+.agentcmp-card:hover { transform: translateY(-4px); }
+.agentcmp-card.is-agent {
+  border-color: rgba(16,185,129,.4);
+  background: radial-gradient(120% 140% at 50% 0%, rgba(16,185,129,.12), #0b1210 60%);
+  box-shadow: 0 18px 44px -14px rgba(16,185,129,.4);
+}
+.agentcmp-tag { display: block; font-weight: 800; font-size: 20px; color: #fff; margin-bottom: 4px; }
+.agentcmp-card.is-agent .agentcmp-tag { color: #16FFAB; }
+.agentcmp-rule { color: var(--brand, #10B981); font-weight: 700; font-size: 14px; margin-bottom: 16px; }
+.agentcmp-card:not(.is-agent) .agentcmp-rule { color: rgba(255,255,255,.55); }
+.agentcmp-desc { color: rgba(255,255,255,.74); font-size: 15px; line-height: 1.6; margin: 0; }
+@media (max-width: 860px) { .agentcmp-grid { grid-template-columns: 1fr; } }
