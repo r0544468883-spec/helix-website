@@ -188,7 +188,7 @@ function EmailGate({ onUnlock }: { onUnlock: (email: string, remaining: number |
   }
 
   return (
-    <div style={{ ...S.panel, maxWidth: 520, margin: '0 auto', textAlign: 'center' }} dir="rtl">
+    <div data-tour="tool" style={{ ...S.panel, maxWidth: 520, margin: '0 auto', textAlign: 'center' }} dir="rtl">
       <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 48, height: 48, borderRadius: 12, background: 'color-mix(in srgb, var(--brand) 15%, transparent)', marginBottom: 14 }}>
         <Lock size={22} style={{ color: 'var(--brand)' }} />
       </div>

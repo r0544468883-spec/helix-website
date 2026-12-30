@@ -30,7 +30,7 @@ const TEAM = [
 export default function SalesClient({ faqs }: { faqs: { q: string; a: string }[] }) {
   return (
     <>
-      <section className="geo-hero">
+      <section className="geo-hero" data-tour="tool">
         <div className="geo-atmos" aria-hidden="true">
           <div className="geo-grid" /><div className="geo-orb geo-orb-1" /><div className="geo-orb geo-orb-2" /><div className="geo-orb geo-orb-3" />
         </div>
