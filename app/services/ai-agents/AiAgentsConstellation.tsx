@@ -30,8 +30,8 @@ export default function AiAgentsConstellation() {
   return (
     <section className="constellation-section">
       <div className="container">
-        <h2 className="constellation-title">מה מרכיב אייג\'נט שעובד</h2>
-        <p className="constellation-subtitle">אייג\'נט אמיתי הוא לא פרומפט אחד, זו מערכת שלמה של כלים, חיבורים ובקרות. הנה המפה.</p>
+        <h2 className="constellation-title">מה מרכיב אייג׳נט שעובד</h2>
+        <p className="constellation-subtitle">אייג׳נט אמיתי הוא לא פרומפט אחד, זו מערכת שלמה של כלים, חיבורים ובקרות. הנה המפה.</p>
       </div>
       <div className="constellation-map">
         <ConstellationCanvas particleCount={50} connectionDistance={100} />
