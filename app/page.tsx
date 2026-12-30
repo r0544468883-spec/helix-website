@@ -6,6 +6,7 @@ import HowItWorks from './components/sections/HowItWorks';
 import About from './components/sections/About';
 import PackagesCarousel from './components/sections/PackagesCarousel';
 import ReviewsCarousel from './components/sections/ReviewsCarousel';
+import Leadership from './components/sections/Leadership';
 import Communities from './components/sections/Communities';
 import FAQ from './components/sections/FAQ';
 import LeadForm from './components/sections/LeadForm';
@@ -44,6 +45,11 @@ export default function HomePage() {
           automation, AI) and why we're affordable. Not an "all-in-one" sell. */}
       <ScrollReveal direction="up">
         <About />
+      </ScrollReveal>
+
+      {/* 4b. Leadership — national authority: we lead צפון טק / אופקים טק */}
+      <ScrollReveal direction="up">
+        <Leadership />
       </ScrollReveal>
 
       {/* 5. Pricing — the 3D packages carousel */}

@@ -78,10 +78,11 @@ export const NAV_SERVICES: NavGroup[] = [
   {
     title: 'אוטומציה ו-AI',
     items: [
-      { href: '/services/automation', label: 'אוטומציות ובוטים' },
-      { href: '/services/ai-consulting', label: 'ליווי והטמעת AI', badge: 'recommended' },
+      { href: '/services/ai-consulting', label: 'ייעוץ ואסטרטגיית AI', badge: 'recommended' },
+      { href: '/services/ai-adoption', label: 'אימוץ והטמעת AI בארגון' },
       { href: '/services/ai-agents', label: 'הטמעת סוכני AI (אייג׳נטים)' },
       { href: '/services/ai-security', label: 'אבטחת מידע ב-AI' },
+      { href: '/services/automation', label: 'אוטומציות ובוטים' },
       { href: '/products', label: 'התוכנות של HELIX' },
     ],
   },
