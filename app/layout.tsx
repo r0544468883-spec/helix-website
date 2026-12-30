@@ -15,6 +15,7 @@ import CursorTrail from './components/CursorTrail';
 import FloatingLogos from './components/FloatingLogos';
 import SmoothScroll from './components/SmoothScroll';
 import ExitPopup from './components/ExitPopup';
+import CommunityTourOverlay from './components/CommunityTourOverlay';
 import './globals.css';
 import './service-pages.css';
 import './packages-carousel.css';
@@ -107,6 +108,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <AccessibilityWidget />
         <CookieConsent />
         <Analytics />
+        <CommunityTourOverlay />
       </body>
     </html>
   );
