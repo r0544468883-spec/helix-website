@@ -17,6 +17,7 @@ import FAQItem from '../../components/FAQItem';
 import SectionHeader from '../../components/SectionHeader';
 import ClientsGrid from '../../components/ClientsGrid';
 import AiAdoptionTimeline from './AiAdoptionTimeline';
+import { LeadershipBody } from '../../components/sections/Leadership';
 
 const PeopleLottie = dynamic(() => import('../../components/PeopleLottie'), { ssr: false });
 const ScissorsLottie = dynamic(() => import('../../components/ScissorsLottie'), { ssr: false });
@@ -77,28 +78,7 @@ export default function AiAdoptionPageClient() {
               את מה שאנחנו עושים שם בגדול, אנחנו מביאים אליך.
             </p>
           </ScrollReveal>
-          <ScrollReveal direction="up" stagger staggerDelay={0.1}>
-            <div className="leadership-grid">
-              <div className="leadership-card">
-                <h3 className="leadership-name">צפון טק</h3>
-                <span className="leadership-by">מיזם של קרן רש״י ומפעל הפיס</span>
-                <p className="leadership-desc">הכשרת עסקים וארגונים בצפון בשיווק ובבינה מלאכותית.</p>
-              </div>
-              <div className="leadership-card">
-                <h3 className="leadership-name">אופקים טק</h3>
-                <span className="leadership-by">מיזם הכשרה טכנולוגי</span>
-                <p className="leadership-desc">ליווי והדרכה בכלי AI, שיווק דיגיטלי ומערכות עבודה חכמות.</p>
-              </div>
-            </div>
-          </ScrollReveal>
-          <ScrollReveal direction="up">
-            <div className="leadership-topics">
-              <span className="leadership-topics-label">מה אנחנו מלמדים:</span>
-              {['שיווק ובינה מלאכותית', 'מערכות Microsoft Copilot', 'הטמעת כלי AI בארגונים'].map((t) => (
-                <span key={t} className="leadership-chip">{t}</span>
-              ))}
-            </div>
-          </ScrollReveal>
+          <LeadershipBody />
         </div>
       </section>
 
