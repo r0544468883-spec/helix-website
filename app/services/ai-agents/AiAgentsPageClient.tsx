@@ -16,7 +16,6 @@ import ScrollTextHighlight from '../../components/ScrollTextHighlight';
 import FAQItem from '../../components/FAQItem';
 import SectionHeader from '../../components/SectionHeader';
 import ClientsGrid from '../../components/ClientsGrid';
-import AiAgentsConstellation from './AiAgentsConstellation';
 import AiAgentsTimeline from './AiAgentsTimeline';
 
 const AutomationHeroLottie = dynamic(() => import('../../components/AutomationHeroLottie'), { ssr: false });
@@ -158,9 +157,6 @@ export default function AiAgentsPageClient() {
       <ScrollReveal direction="up">
         <LeadForm variant="soft" />
       </ScrollReveal>
-
-      {/* ──── 6. CONSTELLATION ──── */}
-      <AiAgentsConstellation />
 
       {/* ──── 7. TIMELINE ──── */}
       <AiAgentsTimeline />

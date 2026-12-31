@@ -16,7 +16,6 @@ import ScrollTextHighlight from '../../components/ScrollTextHighlight';
 import FAQItem from '../../components/FAQItem';
 import SectionHeader from '../../components/SectionHeader';
 import ClientsGrid from '../../components/ClientsGrid';
-import AiSecurityConstellation from './AiSecurityConstellation';
 import AiSecurityTimeline from './AiSecurityTimeline';
 
 const AIServiceLottie = dynamic(() => import('../../components/AIServiceLottie'), { ssr: false });
@@ -188,9 +187,6 @@ export default function AiSecurityPageClient() {
       <ScrollReveal direction="up">
         <LeadForm variant="soft" />
       </ScrollReveal>
-
-      {/* ──── 6. CONSTELLATION ──── */}
-      <AiSecurityConstellation />
 
       {/* ──── 7. TIMELINE ──── */}
       <AiSecurityTimeline />

@@ -12,9 +12,6 @@ export const metadata: Metadata = {
     'הצטרפו לקהילות של HELIX: הבית לעסקים קטנים, קהילת הפרגונים, וקהילת האייג׳נטים של ישראל. וואטסאפ, פייסבוק, יוטיוב וניוזלטר. נטוורקינג, ערך וחיבורים, חינם.',
 };
 
-// Temporary personal-area destination until the community domain is confirmed.
-const PERSONAL_AREA = SITE.crmSignupUrl;
-
 export default function NetworkingPage() {
   return (
     <>
@@ -38,17 +35,6 @@ export default function NetworkingPage() {
 
           <ScrollReveal direction="up" stagger staggerDelay={0.1}>
             <CommunitiesGrid />
-          </ScrollReveal>
-
-          <ScrollReveal direction="up">
-            <div className="networking-personal">
-              <p className="sp2-lead" style={{ marginBottom: 20 }}>
-                כבר חברים? האיזור האישי שלכם מרכז את כל הקהילות, התכנים והכלים במקום אחד.
-              </p>
-              <a href={PERSONAL_AREA} target="_blank" rel="noopener noreferrer" className="networking-personal-btn">
-                לאיזור האישי שלי ←
-              </a>
-            </div>
           </ScrollReveal>
         </div>
       </main>

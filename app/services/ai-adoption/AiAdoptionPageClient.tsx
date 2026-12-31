@@ -16,7 +16,6 @@ import ScrollTextHighlight from '../../components/ScrollTextHighlight';
 import FAQItem from '../../components/FAQItem';
 import SectionHeader from '../../components/SectionHeader';
 import ClientsGrid from '../../components/ClientsGrid';
-import AiAdoptionConstellation from './AiAdoptionConstellation';
 import AiAdoptionTimeline from './AiAdoptionTimeline';
 
 const PeopleLottie = dynamic(() => import('../../components/PeopleLottie'), { ssr: false });
@@ -126,9 +125,6 @@ export default function AiAdoptionPageClient() {
       <ScrollReveal direction="up">
         <LeadForm variant="soft" />
       </ScrollReveal>
-
-      {/* ──── 5. CONSTELLATION ──── */}
-      <AiAdoptionConstellation />
 
       {/* ──── 6. TIMELINE ──── */}
       <AiAdoptionTimeline />
